@@ -59,7 +59,7 @@ async function sichern(){
       if(!r.ok)throw Error(r.status);
       stand[id]=d;offen[id]=offen[id].filter(o=>!weg.includes(o));merk('aot-offen',offen);merk('aot-stand',stand);
     }
-  }catch{melde('Noch nicht gespeichert. Ich versuche es gleich noch mal.')}
+  }catch(e){const nr=/^\d+$/.test(e.message)?'Fehler '+e.message:'keine Verbindung';melde(`Noch nicht gespeichert (${nr}). Ich versuche es gleich noch mal.`)}
   laeuft=false;
 }
 async function runde(){
