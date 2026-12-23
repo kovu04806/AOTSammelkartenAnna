@@ -265,11 +265,17 @@ function tauschZahl(){
   return m<0?[]:LEUTE.filter((p,i)=>i!==m&&passt(k,s[i],s[m]).length).map(p=>p[1]);
 }
 const und=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1];
+// Eigene Begrüßungen. Wer hier nicht steht, bekommt die normale.
+const GRUSS={
+  lena:tag=>`${tag} Lena … oder soll ich eher sagen … Hange!`,
+  levi:()=>'Willkommen, Hauptgefreiter Levi!'
+};
 function gruss(){
   if(!ich)return;
   const h=new Date().getHours(), g=h<5?'Noch wach':h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend';
   const s=sicht(ich), k=karten(alle()), n=k.filter(x=>s.hat[x.id]).length, t=tauschZahl();
-  sag(`${g}, ${meinName()}${h<5?'?':'!'} `+(t.length?`${und(t)} ${t.length>1?'haben':'hat'} etwas Doppeltes für dich.`:n?`Du hast ${n} von ${k.length} Karten, ${rangName(n,k.length)}.`:'Schön, dass du da bist. Hak deine ersten Karten ab.'),!0);
+  const anfang=GRUSS[ich]?GRUSS[ich](h<5||h>=18?'Guten Abend':h<11?'Guten Morgen':'Guten Tag'):`${g}, ${meinName()}${h<5?'?':'!'}`;
+  sag(anfang+' '+(t.length?`${und(t)} ${t.length>1?'haben':'hat'} etwas Doppeltes für dich.`:n?`Du hast ${n} von ${k.length} Karten, ${rangName(n,k.length)}.`:'Schön, dass du da bist. Hak deine ersten Karten ab.'),!0);
 }
 function plaudern(){
   if(!ich)return $('#dWer').showModal();
