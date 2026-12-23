@@ -1,0 +1,317 @@
+(function(){
+'use strict';
+const LEUTE=[['lena','Lena'],['anna','Anna'],['levi','Levi'],['julia','Julia']];
+const $=s=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const merk=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{melde('Speichern im Browser ist nicht möglich.')}};
+const RANG=[[0,'Kadett'],[10,'Soldat'],[30,'Teamführer'],[60,'Truppführer'],[100,'Hauptmann'],[140,'Kommandant']];
+const rangName=(n,alle)=>n>=alle&&alle?'Oberbefehlshaber':RANG.filter(r=>n>=r[0]).pop()[1];
+const farbe=(e,id)=>(e.style.setProperty('--f','var(--'+id+')'),e);
+
+let ich=lies('aot-ich',null), ansicht='karten', bearbeite=null, alt='', frisch=null;
+if(!LEUTE.some(p=>p[0]===ich))ich=null;
+// modus: '' = noch unklar, 'auto' = der Server speichert für alle, 'hand' = Speichern für alle fehlt noch
+let modus='';
+let stand=lies('aot-stand',{});   // zuletzt bekannter Stand von allen
+let offen=lies('aot-offen',{});   // eigene Änderungen, die noch nicht auf dem Server sind
+
+/* ---------- Daten ---------- */
+const leer=()=>({karten:{},hat:{},dop:{}});
+const kopie=d=>({...leer(),...JSON.parse(JSON.stringify(d||{}))});
+const anwenden=(d,ops)=>{for(const o of ops){if(o.karte)d.karten[o.id]=o.karte;else if('dop'in o){if(o.dop>0){d.dop[o.id]=o.dop;d.hat[o.id]=1}else delete d.dop[o.id]}else if(o.hat)d.hat[o.id]=1;else{delete d.hat[o.id];delete d.dop[o.id]}}return d};
+const sicht=id=>anwenden(kopie(stand[id]),offen[id]||[]);
+const alle=()=>LEUTE.map(p=>sicht(p[0]));
+function karten(s){
+  const m=new Map(CARDS.map(k=>[k.id,{...k,t:0}]));
+  for(const x of s)for(const[id,k]of Object.entries(x.karten)){const a=m.get(id);if(!a||k.t>a.t)m.set(id,{...k,id,nr:a&&a.nr==='JR-'+k.nr?a.nr:k.nr,name:k.name||(a&&a.name)||''})}
+  // „Serie 2“ wird nicht angezeigt, auch nicht bei schon geänderten Karten
+  return[...m.values()].filter(k=>!k.weg).map(k=>k.serie==='Serie 2'?{...k,serie:''}:k);
+}
+function aendere(ops){
+  // pro Karte zählt nur die letzte Änderung, so bleibt die Liste kurz
+  const m=new Map();
+  for(const o of(offen[ich]||[]).concat(ops)){const k=(o.karte?'k':'dop'in o?'d':'h')+o.id;m.delete(k);m.set(k,o)}
+  offen[ich]=[...m.values()];merk('aot-offen',offen);zeichne();
+  if(modus==='auto')sichern();
+}
+
+/* ---------- Server ---------- */
+const url=id=>'daten/'+id+'.json';
+// Fragt nur, ob der Speicher eingerichtet ist. Verändert nichts.
+async function pruefe(){
+  const r=await fetch(url('lena'),{method:'PATCH'});
+  if(r.status===403)modus='auto';else if(r.status===405||r.status===404)modus='hand';
+}
+async function hol(id){
+  const r=await fetch(url(id),{cache:'no-store'});
+  if(r.status===404)return leer();
+  if(!r.ok)throw Error(r.status);
+  const d=await r.json();return{karten:d.karten||{},hat:d.hat||{},dop:d.dop||{}};
+}
+let laeuft=false;
+async function sichern(){
+  if(laeuft)return;laeuft=true;
+  try{
+    for(const id of Object.keys(offen))while(offen[id]?.length){
+      const weg=offen[id], d=anwenden(await hol(id),weg);
+      const r=await fetch(url(id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+      if(!r.ok)throw Error(r.status);
+      stand[id]=d;offen[id]=offen[id].filter(o=>!weg.includes(o));merk('aot-offen',offen);merk('aot-stand',stand);
+    }
+  }catch{melde('Noch nicht gespeichert. Ich versuche es gleich noch mal.')}
+  laeuft=false;
+}
+async function runde(){
+  if(document.hidden)return;
+  try{
+    if(!modus)await pruefe();
+    if(modus==='auto'){
+      await sichern();
+      const neu=await Promise.all(LEUTE.map(p=>hol(p[0])));
+      neues(neu);LEUTE.forEach((p,i)=>stand[p[0]]=neu[i]);merk('aot-stand',stand);
+    }
+  }catch{}
+  zeichne();
+}
+
+/* ---------- Tauschbörse ---------- */
+const kName=x=>x.name?x.name+' ('+x.nr+')':x.nr||'eine Karte';
+// Was a doppelt hat und b noch fehlt
+const passt=(k,a,b)=>k.filter(x=>a.dop[x.id]&&!b.hat[x.id]).sort((x,y)=>nachStufe(y,x)||vgl(x.nr,y.nr));
+function zTausch(s,k,mi){
+  const t=$('#tausch');
+  if(mi<0){t.replaceChildren(el('p','empty','Wähl oben zuerst deinen Namen.'));return}
+  const alt=$('#tSuche'), q=alt?alt.value:'', fok=alt&&document.activeElement===alt, out=[];
+  if(modus==='hand'){const w=el('section','card warn');w.append(el('h2','','Speichern für alle fehlt noch'),el('p','','Gerade bleibt alles nur auf diesem Gerät. Dann läuft der Container noch mit einer alten docker-compose.yml.'));out.push(w)}
+  const p2=LEUTE.map((p,i)=>({p,i,krieg:passt(k,s[i],s[mi]),geb:passt(k,s[mi],s[i])})).filter(x=>x.i!==mi&&(x.krieg.length||x.geb.length))
+    .sort((a,b)=>Math.min(b.krieg.length,b.geb.length)-Math.min(a.krieg.length,a.geb.length)||b.krieg.length-a.krieg.length);
+  for(const x of p2){
+    const c=farbe(el('section','card handel'),x.p[0]), h=el('h2','',x.p[1]);
+    if(x.krieg.length&&x.geb.length)h.append(el('span','zahl','Tausch möglich'));c.append(h);
+    for(const[titel,l]of[[x.p[1]+' kann dir geben',x.krieg],['Du kannst '+x.p[1]+' geben',x.geb]])if(l.length){
+      const u=el('ul');l.slice(0,30).forEach(y=>u.append(el('li','',y.name?y.name+' · '+y.nr:y.nr)));
+      if(l.length>30)u.append(el('li','','und '+(l.length-30)+' weitere'));
+      c.append(el('h3','',titel),u)}
+    out.push(c);
+  }
+  if(!p2.length){const c=el('section','card');c.append(el('h2','','Noch kein Tausch in Sicht'),el('p','','Sobald jemand eine Karte doppelt hat, die einem anderen fehlt, steht sie hier.'));out.push(c)}
+  const m=el('section','card'), feld=el('input'), liste=el('div');
+  feld.id='tSuche';feld.type='search';feld.placeholder='Karte suchen, die du doppelt hast';feld.setAttribute('aria-label',feld.placeholder);feld.value=q;
+  const fuell=()=>{
+    const w=feld.value.trim().toLowerCase(), hat=s[mi];
+    const z=k.filter(x=>w?hat.hat[x.id]&&[x.nr,x.name].join(' ').toLowerCase().includes(w):hat.dop[x.id]).sort((a,b)=>nachStufe(b,a)||vgl(a.nr,b.nr));
+    liste.replaceChildren(...z.slice(0,w?12:200).map(x=>{
+      const r=el('div','doppelt'), n=el('span','',x.name||x.nr), a=hat.dop[x.id]||0;if(x.name)n.append(el('small','',x.nr));
+      const zz=el('div','zaehler'), kn=(t,l,d)=>{const b=el('button','',t);b.setAttribute('aria-label',l+': '+kName(x));b.disabled=a+d<0;b.onclick=()=>aendere([{id:x.id,dop:a+d}]);return b};
+      zz.append(kn('−','Eine weniger',-1),el('b','',a),kn('+','Eine mehr',1));r.append(n,zz);return r}));
+    if(!z.length)liste.append(el('p','',w?'Die Karte hast du noch nicht abgehakt.':'Du hast noch nichts Doppeltes eingetragen.'));
+  };
+  feld.oninput=fuell;fuell();
+  m.append(el('h2','','Meine Doppelten'),feld,liste);out.push(m);
+  t.replaceChildren(...out);
+  if(fok){feld.focus({preventScroll:true});feld.setSelectionRange(q.length,q.length)}
+}
+
+/* ---------- Anzeige ---------- */
+const vgl=(a,b)=>String(a||'').localeCompare(String(b||''),'de',{numeric:true});
+const rang=k=>{const i=STUFEN.indexOf(String(k.selten||'').toUpperCase());return i<0?99:i};
+const stufe=k=>rang(k)<99?STUFEN[rang(k)]:(k.selten||'Ohne Seltenheit');
+const nachStufe=(a,b)=>rang(a)-rang(b)||vgl(stufe(a),stufe(b));
+const zusatz=t=>t===STUFEN[0]?' (am häufigsten)':t===STUFEN[STUFEN.length-1]?' (am seltensten)':'';
+
+function zeichne(){
+  const s=alle(), k=karten(s), mi=LEUTE.findIndex(p=>p[0]===ich);
+  const sig=JSON.stringify([s,ich,ansicht,modus,$('#filter').value,$('#stufe').value,$('#suche').value]);
+  if(sig===alt)return;alt=sig;
+  $('#begleiter').style.setProperty('--k',mi<0?'#8a3b24':'var(--'+ich+')');
+  document.documentElement.style.setProperty('--ich',mi<0?'var(--line)':'var(--'+ich+')');
+  $('#wer').textContent=mi<0?'Name wählen':'Ich bin '+LEUTE[mi][1];
+  for(const v of['karten','stand','tausch'])$('#v-'+v).hidden=v!==ansicht;
+  document.querySelectorAll('.nav button').forEach(b=>{const an=b.dataset.v===ansicht;b.classList.toggle('on',an);an?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+  if(ansicht==='karten')zKarten(s,k,mi);else if(ansicht==='stand')zStand(s,k);else zTausch(s,k,mi);
+}
+function zKarten(s,k,mi){
+  $('#spalten').replaceChildren(el('div','',k.length+(k.length===1?' Karte':' Karten')),...LEUTE.map((p,i)=>{
+    const d=farbe(el('div'),p[0]);d.append(el('b','',p[1]),el('span','',k.filter(x=>s[i].hat[x.id]).length));return d}));
+  const wahl=$('#stufe').value, da=[...new Set([...k].sort(nachStufe).map(stufe))];
+  $('#stufe').replaceChildren(new Option('Alle Seltenheiten',''),...da.map(t=>new Option(t+zusatz(t),t)));
+  $('#stufe').value=da.includes(wahl)?wahl:'';
+  const q=$('#suche').value.trim().toLowerCase(), f=$('#filter').value, st=$('#stufe').value;
+  const z=k.filter(x=>{
+    if(st&&stufe(x)!==st)return false;
+    const n=s.filter(y=>y.hat[x.id]).length;
+    if(f==='mir'&&(mi<0||s[mi].hat[x.id]))return false;
+    if(f==='eine'&&n!==1)return false;
+    if(f==='keiner'&&n)return false;
+    return[x.nr,x.name,x.selten,x.serie].join(' ').toLowerCase().includes(q);
+  }).sort((a,b)=>vgl(a.serie,b.serie)||nachStufe(a,b)||vgl(a.nr,b.nr)||vgl(a.name,b.name));
+  const out=document.createDocumentFragment();let letzte=null,box;
+  const satz=x=>k.filter(y=>stufe(y)===stufe(x)&&(y.serie||'')===(x.serie||''));
+  for(const x of z){
+    const g=[x.serie,stufe(x)+zusatz(stufe(x))].filter(Boolean).join(' · ');
+    if(g!==letzte){letzte=g;box=el('section','gruppe');const h=el('h2','',g);if(rang(x)<99)h.style.setProperty('--s',`hsl(${Math.round(110-rang(x)*10.5)} 60% 45%)`);if(mi>=0){const t=satz(x),n=t.filter(y=>s[mi].hat[y.id]).length;h.append(el('span','zahl',n===t.length?'Komplett':n+' von '+t.length));if(n===t.length)box.classList.add('voll')}box.append(h);out.append(box)}
+    const r=el('div','zeile'), n=el('button','name',x.name||x.nr);
+    if(x.name&&x.nr)n.append(el('small','',x.nr));
+    n.onclick=()=>oeffne(x);r.append(n);
+    LEUTE.forEach((p,i)=>{
+      const an=!!s[i].hat[x.id], mein=i===mi, b=farbe(el(mein?'button':'div','p'+(an?' an':'')+(mein?' mein':'')+(mein&&an&&frisch===x.id?' frisch':'')),p[0]);
+      const dp=s[i].dop[x.id]||0;b.append(el('i','',dp?'+'+dp:null));if(dp)b.classList.add('dop');b.setAttribute('aria-label',`${p[1]}: ${x.name||x.nr} ${an?'vorhanden':'fehlt'}${dp?', '+dp+' doppelt':''}`);
+      if(mein){b.dataset.k=x.id;b.onclick=()=>{frisch=x.id;aendere([{id:x.id,hat:!an}]);frisch=null;if(!an){lob(x);satzVoll(x.id)}}}else b.setAttribute('role','img');
+      r.append(b)});
+    box.append(r);
+  }
+  if(!z.length)out.append(el('p','empty','Hier passt gerade keine Karte.'));
+  const fok=document.activeElement?.dataset?.k;
+  $('#liste').replaceChildren(out);
+  if(fok)[...document.querySelectorAll('[data-k]')].find(b=>b.dataset.k===fok)?.focus({preventScroll:true});
+}
+function zStand(s,k){
+  const a=el('section','card');a.append(el('h2','','So weit seid ihr'));
+  LEUTE.forEach((p,i)=>{
+    const n=k.filter(x=>s[i].hat[x.id]).length, b=farbe(el('div','balken'),p[0]), t=el('div');
+    b.style.setProperty('--w',(k.length?n/k.length*100:0)+'%');
+    const nm=el('span','',p[1]);nm.append(el('small','',rangName(n,k.length)));t.append(nm,el('span','',n+' von '+k.length));b.append(t,el('i'));a.append(b)});
+  const c=el('section','card'), tab=el('table'), th=el('thead'), tb=el('tbody'), kopf=el('tr');
+  kopf.append(el('th','','Stufe'),...LEUTE.map(p=>farbe(el('th','',p[1]),p[0])));th.append(kopf);
+  for(const st of[...new Set([...k].sort(nachStufe).map(stufe))]){
+    const x=k.filter(y=>stufe(y)===st), r=el('tr'), h=el('th','',st);
+    h.append(el('small','',x.length+(x.length===1?' Karte':' Karten')));
+    r.append(h,...s.map(y=>el('td','',x.filter(z=>y.hat[z.id]).length)));tb.append(r);
+  }
+  tab.append(th,tb);c.append(el('h2','','Nach Seltenheit'),el('p','','Von häufig nach selten.'),tab);
+  $('#stand').replaceChildren(mauer(s,k),a,c);
+}
+// Jeder Stein ist eine Karte. Er bekommt die Farben von allen, die sie haben.
+function mauer(s,k){
+  const m=el('section','card'), da=k.filter(x=>s.some(y=>y.hat[x.id])).length, w=el('div','mauer');
+  const alleK=[...k].sort((a,b)=>vgl(a.serie,b.serie)||nachStufe(a,b)||vgl(a.nr,b.nr));
+  for(let i=0;i<alleK.length;i+=14){
+    const z=el('div','reihe');
+    for(const x of alleK.slice(i,i+14)){
+      const f=LEUTE.filter((p,j)=>s[j].hat[x.id]).map(p=>'var(--'+p[0]+')'), b=el('i',f.length?'da':'');
+      if(f.length)b.style.background='linear-gradient(90deg,'+f.map((c,j)=>`${c} ${j/f.length*100}% ${(j+1)/f.length*100}%`).join(',')+')';
+      z.append(b)}
+    w.prepend(z);
+  }
+  w.setAttribute('role','img');w.setAttribute('aria-label',`${da} von ${k.length} Karten habt ihr zusammen`);
+  m.append(el('h2','','Eure Mauer'),el('p','',`Zusammen habt ihr ${da} von ${k.length} Karten. Jede neue Karte setzt einen Stein, die seltensten ganz oben.`),w);
+  return m;
+}
+function satzVoll(id){
+  const s=sicht(ich), k=karten(alle()), x=k.find(y=>y.id===id);if(!x)return;
+  const t=k.filter(y=>stufe(y)===stufe(x)&&(y.serie||'')===(x.serie||''));
+  if(!t.every(y=>s.hat[y.id]))return;
+  const ganz=k.every(y=>s.hat[y.id]);
+  $('#fTitel').textContent=ganz?'Alle Karten komplett!':stufe(x)+' komplett!';
+  $('#fText').textContent=ganz?'Du hast wirklich jede einzelne Karte. Die Mauer steht!':t.length===1?'Du hast die Karte dieser Stufe.':`Du hast alle ${t.length} Karten dieser Stufe.`;
+  farbe($('#dFeier'),ich);$('#dFeier').style.setProperty('--k','var(--'+ich+')');
+  $('#konfetti').replaceChildren(...Array.from({length:44},(_,i)=>{const e=el('i');e.style.cssText=`left:${Math.random()*100}%;animation-delay:${(-Math.random()*3).toFixed(2)}s;animation-duration:${(2.4+Math.random()*2).toFixed(2)}s;background:${i%3?'var(--f)':'#e5b740'}`;return e}));
+  $('#dFeier').showModal();
+}
+/* ---------- Karten eintragen ---------- */
+const FELDER=['nr','name','selten','serie'];
+const schl=k=>[k.serie,k.nr||k.name,k.selten].map(x=>String(x||'').trim().toLowerCase().replace(/^jr-/,'')).join('|');
+let dop=0;const zDop=()=>{$('#dZahl').textContent=dop;$('#dMinus').disabled=!dop};
+$('#dMinus').onclick=()=>{dop--;zDop()};$('#dPlus').onclick=()=>{dop++;zDop()};
+function oeffne(k){
+  if(!ich)return $('#dWer').showModal();
+  bearbeite=k||null;const f=$('#fKarte');f.reset();
+  $('#kTitel').textContent=k?'Karte ändern':'Neue Karte';
+  $('#kDop').hidden=!k;dop=k?sicht(ich).dop[k.id]||0:0;zDop();
+  $('#kHab').hidden=!!k;$('#kWeg').hidden=!k;$('#kWeg').textContent='Karte löschen';
+  for(const x of FELDER)f.elements[x].value=k?k[x]||'':'';
+  $('#dKarte').showModal();
+}
+$('#fKarte').onsubmit=e=>{
+  e.preventDefault();const f=e.target.elements,k={};
+  for(const x of FELDER)k[x]=f[x].value.trim();
+  if(!k.nr&&!k.name)return melde('Trag eine Nummer oder einen Namen ein.');
+  if(bearbeite){
+    const b=bearbeite, ops=[], war=sicht(ich).dop[b.id]||0;
+    if(FELDER.some(x=>(b[x]||'')!==k[x]))ops.push({id:b.id,karte:{...k,t:Date.now()}});
+    if(dop!==war)ops.push({id:b.id,dop});
+    $('#dKarte').close();if(!ops.length)return;
+    aendere(ops);satzVoll(b.id);return melde(dop!==war&&dop?'Alles klar, liegt in der Tauschbörse!':'Gespeichert!');
+  }
+  const da=karten(alle()).find(x=>schl(x)===schl(k)), id=da?da.id:Date.now().toString(36)+Math.random().toString(36).slice(2,7), ops=[];
+  if(!da)ops.push({id,karte:{...k,t:Date.now()}});
+  if(f.hab.checked)ops.push({id,hat:true});
+  if(ops.length)aendere(ops);
+  if(f.hab.checked)satzVoll(id);
+  melde(da?'Die Karte war schon in der Liste.':'Karte eingetragen.');
+  f.nr.value=f.name.value='';f.nr.focus();
+};
+$('#kWeg').onclick=e=>{
+  const w='Wirklich für alle löschen?';
+  if(e.target.textContent!==w)return void(e.target.textContent=w);
+  aendere([{id:bearbeite.id,karte:{weg:1,t:Date.now()}}]);$('#dKarte').close();melde('Karte gelöscht.');
+};
+
+/* ---------- Start ---------- */
+let uhr, uhr2;
+const zufall=a=>a[Math.floor(Math.random()*a.length)];
+const meinName=()=>LEUTE.find(p=>p[0]===ich)?.[1]||'';
+function sag(t,klatsch){
+  const b=$('#blase'), k=$('#kater');b.textContent=t;b.hidden=false;k.classList.add('redet');k.classList.toggle('klatscht',!!klatsch);
+  clearTimeout(uhr);uhr=setTimeout(()=>{b.hidden=true;k.classList.remove('redet','klatscht')},Math.max(3500,t.length*85));
+}
+function melde(t){
+  const d=document.querySelector('dialog[open]');if(!d)return sag(t.trim());
+  const i=$('#info');d.append(i);i.textContent=t.trim();i.hidden=false;clearTimeout(uhr2);uhr2=setTimeout(()=>i.hidden=true,4000);
+}
+function tauschZahl(){
+  const s=alle(), k=karten(s), m=LEUTE.findIndex(p=>p[0]===ich);
+  return m<0?[]:LEUTE.filter((p,i)=>i!==m&&passt(k,s[i],s[m]).length).map(p=>p[1]);
+}
+const und=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1];
+function gruss(){
+  if(!ich)return;
+  const h=new Date().getHours(), g=h<5?'Noch wach':h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend';
+  const s=sicht(ich), k=karten(alle()), n=k.filter(x=>s.hat[x.id]).length, t=tauschZahl();
+  sag(`${g}, ${meinName()}${h<5?'?':'!'} `+(t.length?`${und(t)} ${t.length>1?'haben':'hat'} etwas Doppeltes für dich.`:n?`Du hast ${n} von ${k.length} Karten, ${rangName(n,k.length)}.`:'Schön, dass du da bist. Hak deine ersten Karten ab.'),!0);
+}
+function plaudern(){
+  if(!ich)return $('#dWer').showModal();
+  const s=alle(), k=karten(s), m=s[LEUTE.findIndex(p=>p[0]===ich)], n=k.filter(x=>m.hat[x.id]).length, l=[];
+  const naechster=RANG.find(r=>r[0]>n), t=tauschZahl();
+  if(naechster)l.push(`Noch ${naechster[0]-n} Karten, ${meinName()}, dann bist du ${naechster[1]}.`);
+  const st=[...new Set(k.map(stufe))].map(x=>{const g=k.filter(y=>stufe(y)===x);return[x,g.filter(y=>!m.hat[y.id]).length,g.length]}).filter(x=>x[1]&&x[1]<x[2]).sort((a,b)=>a[1]-b[1])[0];
+  if(st)l.push(st[1]===1?`Bei ${st[0]} fehlt dir nur noch eine einzige Karte!`:`Bei ${st[0]} fehlen dir noch ${st[1]} Karten.`);
+  if(t.length)l.push(`Schau mal bei Tauschen, ${und(t)} ${t.length>1?'haben':'hat'} etwas für dich.`);
+  const sel=k.filter(x=>s.filter(y=>y.hat[x.id]).length===1&&m.hat[x.id]);
+  if(sel.length)l.push(`${kName(zufall(sel))} hast nur du. Gut aufpassen!`);
+  l.push(`Ich halte hier Wache, ${meinName()}.`,'Miau. Alles ruhig auf der Mauer.','Doppelte Karte? Tipp auf ihren Namen und zähl sie hoch.');
+  sag(zufall(l.filter(x=>x!==$('#blase').textContent)),!0);
+}
+function lob(x){
+  const n=Object.keys(sicht(ich).hat).length, r=RANG.find(y=>y[0]===n&&n);
+  if(r)return sag(`Beförderung! Du bist jetzt ${r[1]}, ${meinName()}!`,!0);
+  if(rang(x)>=8&&rang(x)<99)return sag(`Wow, eine ${stufe(x)}! So eine sieht man selten, ${meinName()}!`,!0);
+  if(Math.random()<.35)sag(zufall([`Stark, ${meinName()}!`,'Wieder ein Stein für die Mauer!','Die ist gut verwahrt.',`${x.name?x.name.replace(' (?)',''):x.nr}, notiert!`]),!0);
+}
+// Erzählt, was bei den anderen neu ist
+function neues(neu){
+  const k=karten(neu), l=[];
+  LEUTE.forEach((p,i)=>{
+    if(p[0]===ich||!stand[p[0]])return;
+    const f=k.filter(x=>neu[i].hat[x.id]&&!stand[p[0]].hat[x.id]);
+    if(f.length)l.push(f.length===1?`${p[1]} hat jetzt ${kName(f[0])}!`:`${p[1]} hat ${f.length} neue Karten!`);
+  });
+  if(l.length&&!document.querySelector('dialog[open]'))setTimeout(()=>sag(l.join(' '),!0),begruesst?0:6500);
+}
+let begruesst=false;
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>document.body.append($('#info'))));
+LEUTE.forEach(p=>{const b=farbe(el('button','',p[1]),p[0]);b.onclick=()=>{ich=p[0];merk('aot-ich',ich);$('#dWer').close();zeichne();gruss()};$('#personen').append(b)});
+$('#wer').onclick=()=>$('#dWer').showModal();
+$('#neu').onclick=()=>oeffne();
+$('#kZu').onclick=()=>$('#dKarte').close();
+$('#fZu').onclick=()=>$('#dFeier').close();
+$('#suche').oninput=$('#filter').onchange=$('#stufe').onchange=zeichne;
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{ansicht=b.dataset.v;zeichne();scrollTo(0,0)});
+$('#kater').onclick=plaudern;
+zeichne();if(!ich)$('#dWer').showModal();else gruss();setTimeout(()=>begruesst=true,6500);
+navigator.storage?.persist?.().catch(()=>{});
+runde();setInterval(runde,10000);document.addEventListener('visibilitychange',runde);
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+})();
