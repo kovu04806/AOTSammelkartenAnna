@@ -1,5 +1,5 @@
 services:
-  # Zeigt die Seite und speichert die Haken im Ordner "daten"
+  # Zeigt die Seite und speichert die Haken (Kopie im Ordner "daten")
   AOTSammelkarten:
     image: nginx:alpine
     container_name: AOTSammelkarten
@@ -10,7 +10,8 @@ services:
       - TZ=Europe/Berlin
     volumes:
       - seite:/repo:ro
-      - ./daten:/daten
+      - haken:/daten
+      - ./daten:/kopie
     depends_on:
       - holer
     command:
@@ -20,9 +21,16 @@ services:
         K=/repo/config/default.conf; Z=/etc/nginx/conf.d/default.conf
         until [ -f $$K ]; do echo "Warte auf die Dateien von GitHub"; sleep 3; done
         cp $$K $$Z
-        # nginx als root schreiben lassen, das klappt auch auf Netzwerk- und USB-Platten
         sed -i 's/^user .*/user root;/' /etc/nginx/nginx.conf
-        if touch /daten/.test; then rm /daten/.test; echo "Ordner daten: schreiben klappt"; else echo "FEHLER: In den Ordner daten kann nicht geschrieben werden"; fi
+        # Ist der Speicher noch leer, die Kopie aus dem Ordner "daten" zurueckholen
+        for n in lena anna levi julia; do
+          [ -s /daten/$$n.json ] || { [ -s /kopie/$$n.json ] && cat /kopie/$$n.json > /daten/$$n.json; }
+        done
+        if touch /daten/.test; then rm /daten/.test; echo "Compose Version 3, Speichern klappt"; else echo "Compose Version 3, FEHLER beim Speichern"; fi
+        # Jede Minute eine Kopie in den Ordner "daten" legen
+        while sleep 60; do for n in lena anna levi julia; do
+          [ -s /daten/$$n.json ] && ! cmp -s /daten/$$n.json /kopie/$$n.json && { cat /daten/$$n.json > /kopie/$$n.json || echo "Kopie von $$n klappt nicht"; }
+        done; done &
         while sleep 60; do cmp -s $$K $$Z || { cp $$K $$Z; nginx -t && nginx -s reload; }; done &
         exec nginx -g 'daemon off;'
 
@@ -56,3 +64,4 @@ services:
 
 volumes:
   seite:
+  haken:

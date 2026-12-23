@@ -8,4 +8,4 @@ Sammelliste und Tauschbörse für vier Leute.
 
 Start: `docker compose up -d`
 
-Die Haken liegen auf dem Server im Ordner `daten` neben der `docker-compose.yml`. Er gehört nicht ins Repo und darf nicht gelöscht werden.
+Die Haken liegen im Docker-Volume `haken`. Jede Minute kommt eine Kopie in den Ordner `daten` neben der `docker-compose.yml`. Ist das Volume leer, wird die Kopie beim Start zurückgeholt. Der Ordner gehört nicht ins Repo und sollte nicht gelöscht werden.
