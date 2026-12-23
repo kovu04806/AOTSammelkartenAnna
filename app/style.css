@@ -153,3 +153,4 @@ button:disabled{opacity:.35;cursor:default}
 .warn{border:2px solid #c0392b}
 .warn p{margin-bottom:0}
 @media (prefers-reduced-motion:reduce){.auf,.schwanz,.klatscht .katze,#blase{animation:none!important}}
+@media (max-width:699px){h1{font-size:36px;line-height:.95;max-width:5.4em}}

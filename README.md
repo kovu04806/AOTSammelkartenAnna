@@ -1,4 +1,4 @@
-# AOT Karten
+# Attack on Titan Karten
 
 Sammelliste und Tauschbörse für vier Leute.
 

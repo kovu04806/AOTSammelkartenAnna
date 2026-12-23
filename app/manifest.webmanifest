@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "AOT Sammelkarten",
-  "short_name": "AOT Karten",
+  "name": "Attack on Titan Karten",
+  "short_name": "Titan Karten",
   "description": "Wer hat welche Karte?",
   "lang": "de",
   "start_url": "./",
