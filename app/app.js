@@ -24,7 +24,7 @@ const sicht=id=>anwenden(kopie(stand[id]),offen[id]||[]);
 const alle=()=>LEUTE.map(p=>sicht(p[0]));
 function karten(s){
   const m=new Map(CARDS.map(k=>[k.id,{...k,t:0}]));
-  for(const x of s)for(const[id,k]of Object.entries(x.karten)){const a=m.get(id);if(!a||k.t>a.t)m.set(id,{...k,id,nr:a&&a.nr==='JR-'+k.nr?a.nr:k.nr,name:k.name||(a&&a.name)||''})}
+  for(const x of s)for(const[id,k]of Object.entries(x.karten)){const a=m.get(id);if(!a||k.t>a.t)m.set(id,{...k,id,nr:a&&a.nr==='JR-'+k.nr?a.nr:k.nr,name:k.name||(a&&a.name)||'',text:k.text||(a&&a.text)||''})}
   // „Serie 2“ wird nicht angezeigt, auch nicht bei schon geänderten Karten
   return[...m.values()].filter(k=>!k.weg).map(k=>k.serie==='Serie 2'?{...k,serie:''}:k);
 }
@@ -144,7 +144,7 @@ function zKarten(s,k,mi){
     if(f==='mir'&&(mi<0||s[mi].hat[x.id]))return false;
     if(f==='eine'&&n!==1)return false;
     if(f==='keiner'&&n)return false;
-    return[x.nr,x.name,x.selten,x.serie].join(' ').toLowerCase().includes(q);
+    return[x.nr,x.name,x.text,x.selten,x.serie].join(' ').toLowerCase().includes(q);
   }).sort((a,b)=>vgl(a.serie,b.serie)||nachStufe(a,b)||vgl(a.nr,b.nr)||vgl(a.name,b.name));
   const out=document.createDocumentFragment();let letzte=null,box;
   const satz=x=>k.filter(y=>stufe(y)===stufe(x)&&(y.serie||'')===(x.serie||''));
@@ -153,6 +153,7 @@ function zKarten(s,k,mi){
     if(g!==letzte){letzte=g;box=el('section','gruppe');const h=el('h2','',g);if(rang(x)<99)h.style.setProperty('--s',`hsl(${Math.round(110-rang(x)*10.5)} 60% 45%)`);if(mi>=0){const t=satz(x),n=t.filter(y=>s[mi].hat[y.id]).length;h.append(el('span','zahl',n===t.length?'Komplett':n+' von '+t.length));if(n===t.length)box.classList.add('voll')}box.append(h);out.append(box)}
     const r=el('div','zeile'), n=el('button','name',x.name||x.nr);
     if(x.name&&x.nr)n.append(el('small','',x.nr));
+    if(x.text)n.append(el('small','bild',x.text));
     n.onclick=()=>oeffne(x);r.append(n);
     LEUTE.forEach((p,i)=>{
       const an=!!s[i].hat[x.id], mein=i===mi, b=farbe(el(mein?'button':'div','p'+(an?' an':'')+(mein?' mein':'')+(mein&&an&&frisch===x.id?' frisch':'')),p[0]);
@@ -210,7 +211,7 @@ function satzVoll(id){
   $('#dFeier').showModal();
 }
 /* ---------- Karten eintragen ---------- */
-const FELDER=['nr','name','selten','serie'];
+const FELDER=['nr','name','text','selten','serie'];
 const schl=k=>[k.serie,k.nr||k.name,k.selten].map(x=>String(x||'').trim().toLowerCase().replace(/^jr-/,'')).join('|');
 let dop=0;const zDop=()=>{$('#dZahl').textContent=dop;$('#dMinus').disabled=!dop};
 $('#dMinus').onclick=()=>{dop--;zDop()};$('#dPlus').onclick=()=>{dop++;zDop()};
@@ -229,7 +230,11 @@ $('#fKarte').onsubmit=e=>{
   if(!k.nr&&!k.name)return melde('Trag eine Nummer oder einen Namen ein.');
   if(bearbeite){
     const b=bearbeite, ops=[], war=sicht(ich).dop[b.id]||0;
-    if(FELDER.some(x=>(b[x]||'')!==k[x]))ops.push({id:b.id,karte:{...k,t:Date.now()}});
+    if(FELDER.some(x=>(b[x]||'')!==k[x])){
+      // Unveränderten Namen aus cards.js nicht festschreiben, damit spätere Korrekturen ankommen
+      const c=CARDS.find(x=>x.id===b.id);
+      ops.push({id:b.id,karte:{...k,name:c&&c.name===k.name&&b.name===c.name?'':k.name,t:Date.now()}});
+    }
     if(dop!==war)ops.push({id:b.id,dop});
     $('#dKarte').close();if(!ops.length)return;
     aendere(ops);satzVoll(b.id);return melde(dop!==war&&dop?'Alles klar, liegt in der Tauschbörse!':'Gespeichert!');
@@ -240,7 +245,7 @@ $('#fKarte').onsubmit=e=>{
   if(ops.length)aendere(ops);
   if(f.hab.checked)satzVoll(id);
   melde(da?'Die Karte war schon in der Liste.':'Karte eingetragen.');
-  f.nr.value=f.name.value='';f.nr.focus();
+  f.nr.value=f.name.value=f.text.value='';f.nr.focus();
 };
 $('#kWeg').onclick=e=>{
   const w='Wirklich für alle löschen?';

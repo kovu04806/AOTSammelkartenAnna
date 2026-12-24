@@ -86,10 +86,14 @@ var NAMEN={
   'JR-SP-007':'Erwin Smith',
   'JR-SGP-004':'Erwin Smith'
 };
+// Was auf dem Bild zu sehen ist
+var BILDER={
+  'JR-SR-003':'Krista erschrocken in Nahaufnahme, rechts klein in Uniform'
+};
 var CARDS=[];
 STUFEN.forEach(function(s,i){
   for(var n=1;n<=ANZAHL[i];n++){
     var nr=s+'-'+String(n).padStart(3,'0');
-    CARDS.push({id:('s2-'+nr).toLowerCase(),nr:'JR-'+nr,name:NAMEN['JR-'+nr]||'',selten:s,serie:''});
+    CARDS.push({id:('s2-'+nr).toLowerCase(),nr:'JR-'+nr,name:NAMEN['JR-'+nr]||'',text:BILDER['JR-'+nr]||'',selten:s,serie:''});
   }
 });

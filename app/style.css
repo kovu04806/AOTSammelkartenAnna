@@ -154,3 +154,5 @@ button:disabled{opacity:.35;cursor:default}
 .warn p{margin-bottom:0}
 @media (prefers-reduced-motion:reduce){.auf,.schwanz,.klatscht .katze,#blase{animation:none!important}}
 @media (max-width:699px){h1{font-size:36px;line-height:.95;max-width:5.4em}}
+.f textarea{color:var(--ink);font-size:16px;margin-top:4px}
+.name .bild{color:var(--ink);opacity:.85;font-style:italic;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
