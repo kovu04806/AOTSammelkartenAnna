@@ -125,6 +125,7 @@ var BILDER={
   'JR-R-008':'Eren-Titan mit leuchtend grünen Augen vor einer Felswand',
   'JR-R-009':'Connie erschrocken im Kampf',
   'JR-R-010':'Alle drei in Trainingsuniform, mit Kisten',
+  'JR-R-011':'Eren im weißen Hemd, leicht vorgebeugt',
   'JR-R-013':'Hange springt auf einen abgetrennten Titanenkopf zu',
   'JR-R-014':'Armin mit Kopfverband vor blauem Himmel',
   'JR-R-015':'Beide mit Umhang im Wald der Riesenbäume',
