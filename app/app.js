@@ -124,7 +124,7 @@ function zeichne(){
   const s=alle(), k=karten(s), mi=LEUTE.findIndex(p=>p[0]===ich);
   const sig=JSON.stringify([s,ich,ansicht,modus,$('#filter').value,$('#stufe').value,$('#suche').value]);
   if(sig===alt)return;alt=sig;
-  $('#begleiter').style.setProperty('--k',mi<0?'#8a3b24':'var(--'+ich+')');
+  document.querySelectorAll('.halsband').forEach(x=>x.setAttribute('href','katze/halsband'+(mi<0?'':'-'+ich)+'.png'));
   document.documentElement.style.setProperty('--ich',mi<0?'var(--line)':'var(--'+ich+')');
   $('#wer').textContent=mi<0?'Name wählen':'Ich bin '+LEUTE[mi][1];
   for(const v of['karten','stand','tausch'])$('#v-'+v).hidden=v!==ansicht;
@@ -206,7 +206,7 @@ function satzVoll(id){
   const ganz=k.every(y=>s.hat[y.id]);
   $('#fTitel').textContent=ganz?'Alle Karten komplett!':stufe(x)+' komplett!';
   $('#fText').textContent=ganz?'Du hast wirklich jede einzelne Karte. Die Mauer steht!':t.length===1?'Du hast die Karte dieser Stufe.':`Du hast alle ${t.length} Karten dieser Stufe.`;
-  farbe($('#dFeier'),ich);$('#dFeier').style.setProperty('--k','var(--'+ich+')');
+  farbe($('#dFeier'),ich);
   $('#konfetti').replaceChildren(...Array.from({length:44},(_,i)=>{const e=el('i');e.style.cssText=`left:${Math.random()*100}%;animation-delay:${(-Math.random()*3).toFixed(2)}s;animation-duration:${(2.4+Math.random()*2).toFixed(2)}s;background:${i%3?'var(--f)':'#e5b740'}`;return e}));
   $('#dFeier').showModal();
 }

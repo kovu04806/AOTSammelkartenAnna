@@ -1,6 +1,6 @@
 @font-face{font-family:Pirata;src:url(icons/pirata-one.woff2) format('woff2');font-display:swap}
-:root{--bg:#d9c8a0;--card:#f3e8cc;--ink:#2b2117;--mute:#66543c;--line:#c4ae82;--leer:#9b8660;--accent:#33452e;--on:#f6edd6;--lena:#c01818;--anna:#cf3f9c;--levi:#1c7a43;--julia:#b85600;--riemen:#5a3a21;--r:6px;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#171b15;--card:#252b21;--ink:#efe4c8;--mute:#b5aa8c;--line:#414a38;--leer:#727a64;--accent:#c9a558;--on:#1d1a10;--lena:#ff4b45;--anna:#ff9ad8;--levi:#5fd792;--julia:#ffa44f;--riemen:#4a3120;color-scheme:dark}}
+:root{--bg:#d9c8a0;--card:#f3e8cc;--ink:#2b2117;--mute:#66543c;--line:#c4ae82;--leer:#9b8660;--accent:#33452e;--on:#f6edd6;--lena:#c01818;--anna:#cf3f9c;--levi:#1c7a43;--julia:#b85600;--riemen:#5a3a21;--r:6px;color-scheme:only light}
+@media (prefers-color-scheme:dark){:root{--bg:#171b15;--card:#252b21;--ink:#efe4c8;--mute:#b5aa8c;--line:#414a38;--leer:#727a64;--accent:#c9a558;--on:#1d1a10;--lena:#ff4b45;--anna:#ff9ad8;--levi:#5fd792;--julia:#ffa44f;--riemen:#4a3120;color-scheme:only dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}

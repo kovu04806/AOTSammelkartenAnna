@@ -1,5 +1,5 @@
-var CACHE='aotkarten-v12';
-var FILES=['./','index.html','style.css','cards.js','app.js','manifest.webmanifest','icons/kopf.svg','icons/pirata-one.woff2','icons/icon.svg','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png'];
+var CACHE='aotkarten-v13';
+var FILES=['./','index.html','style.css','cards.js','app.js','manifest.webmanifest','icons/kopf.svg','katze/schwanz.png','katze/koerper.png','katze/auf.png','katze/zu.png','katze/mund.png','katze/lach.png','katze/li.png','katze/re.png','katze/halsband.png','katze/halsband-lena.png','katze/halsband-anna.png','katze/halsband-levi.png','katze/halsband-julia.png','icons/pirata-one.woff2','icons/icon.svg','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(FILES)}).then(function(){return self.skipWaiting()}));
 });
