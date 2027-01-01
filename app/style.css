@@ -260,3 +260,58 @@ button:disabled{opacity:.35;cursor:default}
 .pfotenzeichen{font:400 26px/1 Pirata,serif;text-align:right}
 #kellerZu{width:100%;background:#4a2f1a;color:#fff3d6}
 @media (prefers-reduced-motion:reduce){.bebt main,.bebt .top,.bebt .nav,#dBlitz[open],.ruettelt,.wipp,#titan .ta,.strahl,#dBlitz .dampf{animation:none!important}.btext,.himmel{animation-name:himmel!important}#dBlitz .dampf{display:none}}
+
+/* ---------- Überraschungen zu vollen Stufen ---------- */
+.gruppe h2 button.zahl{min-height:0;border:0;position:relative;cursor:pointer}
+.gruppe h2 button.zahl::after{content:"";position:absolute;inset:-12px -10px}
+#dEi{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;background:none;overflow:hidden;color:#fff}
+#dEi::backdrop{background:rgba(20,12,6,.62)}
+#dEi.ei-JP::backdrop{background:none}
+#dEi.ei-SLR::backdrop{background:linear-gradient(#050a24,#1b2150 70%,#3a2a5c)}
+#dEi.ei-SR::backdrop{background:rgba(60,130,170,.55)}
+#dEi.ei-UR::backdrop{background:linear-gradient(#3c86c4,#bfe0ef)}
+#dEi.ei-SGP::backdrop{background:rgba(40,80,90,.72)}
+#eBild{position:absolute;inset:0}
+#eBild>i{position:absolute;display:block;font-style:normal;line-height:1}
+.etext{position:absolute;left:16px;right:16px;top:9%;text-align:center;text-shadow:0 2px 0 #33150a,0 0 18px #33150a;animation:eitext .5s ease-out both}
+.etext strong{display:block;font:400 clamp(44px,14vw,84px)/1 Pirata,serif;color:#fff3b0;-webkit-text-stroke:3px #33150a;paint-order:stroke fill}
+.etext span{display:block;margin-top:10px;font-weight:700;font-size:18px}
+@keyframes eitext{from{opacity:0;transform:scale(1.8)}}
+.faellt{top:-80px;border-radius:48% 52% 46% 54%/56% 48% 52% 44%;background:radial-gradient(circle at 30% 42%,#8a5f2c 0 5%,transparent 6%),radial-gradient(circle at 66% 30%,#8a5f2c 0 4%,transparent 5%),radial-gradient(circle at 58% 70%,#8a5f2c 0 5%,transparent 6%),radial-gradient(circle at 36% 24%,#e2b672,#c08a45 55%,#94642c);border:2.5px solid #5a3a1a;animation:eifall 2s linear infinite}
+@keyframes eifall{to{transform:translateY(calc(100vh + 160px)) rotate(420deg)}}
+.blase{bottom:-110px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0 9%,rgba(255,255,255,.18) 22%,rgba(190,235,255,.5) 88%);border:1px solid rgba(255,255,255,.8);animation:eisteig 4s ease-in infinite}
+@keyframes eisteig{50%{transform:translate(18px,-55vh)}to{transform:translate(-14px,calc(-100vh - 140px))}}
+.besen{font-size:170px;left:50%;bottom:8%;margin-left:-85px;transform-origin:70% 10%;animation:eibesen .5s ease-in-out infinite alternate}
+@keyframes eibesen{from{transform:translateX(-90px) rotate(-22deg)}to{transform:translateX(90px) rotate(18deg)}}
+.rennt{right:-130px;animation:eirennt 2s linear infinite}
+@keyframes eirennt{0%{transform:none}20%{transform:translate(-26vw,-22px)}40%{transform:translate(-52vw,0)}60%{transform:translate(-78vw,-22px)}80%{transform:translate(-104vw,0)}100%{transform:translate(calc(-100vw - 270px),-22px)}}
+.fliegt{right:-70px;animation:eiflieg 3.5s ease-in infinite}
+@keyframes eiflieg{50%{transform:translate(-55vw,-16vh)}to{transform:translate(calc(-100vw - 150px),-62vh)}}
+.parade{position:absolute;bottom:-90px;left:0;width:240px;height:320px;animation:titanlauf 4.6s linear both}
+.parade img{position:absolute}.parade .tk{inset:0;width:100%;height:100%}
+.parade .ta{width:80px;height:232px;top:168px;transform-origin:45px 30px;animation:eiwink .35s ease-in-out infinite alternate}
+.parade .l{left:-8px}.parade .r{right:-8px;scale:-1 1}
+@keyframes eiwink{from{transform:rotate(12deg)}to{transform:rotate(44deg)}}
+.muenze{top:-50px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c9,#f2c33a 45%,#b47c12);border:2px solid #8a5c0c;animation:eifall 2s linear infinite,eidreh .6s linear infinite alternate}
+@keyframes eidreh{to{scale:.15 1}}
+.stern{border-radius:50%;background:#fff;animation:eifunkel 1.4s ease-in-out infinite alternate}
+@keyframes eifunkel{to{opacity:.15}}
+.schnuppe{width:150px;height:3px;border-radius:3px;background:linear-gradient(90deg,#fff,rgba(255,255,255,0));rotate:-38deg;opacity:0;animation:eischnuppe 1.5s ease-in infinite}
+@keyframes eischnuppe{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translateX(-110vw)}}
+#eBild .katze{position:absolute}
+.riese{width:min(150vw,900px)!important;left:50%;top:38vh;translate:-50% 0;animation:eiriese 2.6s cubic-bezier(.2,.8,.3,1) both}
+@keyframes eiriese{from{transform:translateY(90vh)}}
+#eBild .dampf{bottom:-40px;width:52vw;height:52vw;animation:dampf 2.4s ease-out 2}
+.zwilling{width:min(46vw,240px)!important;bottom:16%}
+.zwilling.eins{left:3vw;animation:eieins .8s cubic-bezier(.3,1.5,.5,1) both,huepf .68s .8s ease-in-out infinite}
+.zwilling.zwei{right:3vw;scale:-1 1;animation:eizwei .8s cubic-bezier(.3,1.5,.5,1) both,huepf .68s .8s ease-in-out infinite}
+@keyframes eieins{from{transform:translateX(-70vw)}}
+@keyframes eizwei{from{transform:translateX(-70vw)}}
+.zwilling .auf,.zwilling .mund{display:none}.zwilling .zu,.zwilling .lach{display:block}
+.zwilling .li{animation:klatschL .34s ease-in-out infinite alternate}.zwilling .re{animation:klatschR .34s ease-in-out infinite alternate}
+.geist{width:min(62vw,320px)!important;left:50%;top:38%;translate:-50% 0;opacity:.42;filter:drop-shadow(0 0 22px #bff4ff);animation:eigeist 3.2s ease-in-out infinite alternate}
+@keyframes eigeist{from{transform:translate(-16vw,20px) rotate(-7deg)}to{transform:translate(16vw,-34px) rotate(7deg)}}
+.glas{width:52px;height:74px;border-radius:5px;border:1.5px solid rgba(255,255,255,.75);background:linear-gradient(125deg,rgba(255,255,255,.5),rgba(255,255,255,.06) 40%,rgba(190,245,255,.35));animation:eiglas 4s ease-in-out infinite alternate}
+@keyframes eiglas{to{transform:translateY(-46px) rotate(14deg)}}
+.spiegel main,.spiegel .top,.spiegel .nav,.spiegel #begleiter{transform:scaleX(-1);filter:sepia(1) hue-rotate(170deg) saturate(2.2)}
+@media (prefers-reduced-motion:reduce){#eBild *,.etext{animation:none!important}#eBild .schnuppe,#eBild .dampf{display:none}.faellt,.muenze{top:60%}.blase{bottom:20%}.rennt,.fliegt{right:30%}.parade{left:20%}}

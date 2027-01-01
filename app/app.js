@@ -254,7 +254,7 @@ function zKarten(s,k,mi){
   const satz=x=>k.filter(y=>stufe(y)===stufe(x)&&(y.serie||'')===(x.serie||''));
   for(const x of z){
     const g=[x.serie,stufe(x)+zusatz(stufe(x))].filter(Boolean).join(' · ');
-    if(g!==letzte){letzte=g;box=el('section','gruppe');const h=el('h2','',g);if(rang(x)<99)h.style.setProperty('--s',`hsl(${Math.round(110-rang(x)*10.5)} 60% 45%)`);if(mi>=0){const t=satz(x),n=t.filter(y=>s[mi].hat[y.id]).length;h.append(el('span','zahl',n===t.length?'Komplett':n+' von '+t.length));if(n===t.length)box.classList.add('voll')}box.append(h);out.append(box)}
+    if(g!==letzte){letzte=g;box=el('section','gruppe');const h=el('h2','',g);if(rang(x)<99)h.style.setProperty('--s',`hsl(${Math.round(110-rang(x)*10.5)} 60% 45%)`);if(mi>=0){const t=satz(x),n=t.filter(y=>s[mi].hat[y.id]).length;if(n===t.length&&EI[stufe(x)]){const b=el('button','zahl','Komplett'), st=stufe(x);b.setAttribute('aria-label',st+' komplett, Überraschung ansehen');b.onclick=()=>ei(st);h.append(b)}else h.append(el('span','zahl',n===t.length?'Komplett':n+' von '+t.length));if(n===t.length)box.classList.add('voll')}box.append(h);out.append(box)}
     const r=el('div','zeile'), n=el('button','name',x.name||x.nr);
     if(x.name&&x.nr)n.append(el('small','',x.nr));
     if(x.text)n.append(el('small','bild',x.text));
@@ -316,6 +316,7 @@ function mauer(s,k){
   m.append(el('h2','','Eure Mauer'),el('p','',`Zusammen habt ihr ${da} von ${k.length} Karten. Jede neue Karte setzt einen Stein, die seltensten ganz oben.`),w);
   return m;
 }
+let nachFeier='';
 function satzVoll(id){
   const s=sicht(ich), k=karten(alle()), x=k.find(y=>y.id===id);if(!x)return;
   const t=k.filter(y=>stufe(y)===stufe(x)&&(y.serie||'')===(x.serie||''));
@@ -325,7 +326,7 @@ function satzVoll(id){
   $('#fText').textContent=ganz?'Du hast wirklich jede einzelne Karte. Die Mauer steht!':t.length===1?'Du hast die Karte dieser Stufe.':`Du hast alle ${t.length} Karten dieser Stufe.`;
   farbe($('#dFeier'),ich);
   $('#konfetti').replaceChildren(...Array.from({length:44},(_,i)=>{const e=el('i');e.style.cssText=`left:${Math.random()*100}%;animation-delay:${(-Math.random()*3).toFixed(2)}s;animation-duration:${(2.4+Math.random()*2).toFixed(2)}s;background:${i%3?'var(--f)':'#e5b740'}`;return e}));
-  $('#dFeier').showModal();return true;
+  nachFeier=ganz?'':stufe(x);$('#dFeier').showModal();return true;
 }
 /* ---------- Karten eintragen ---------- */
 const FELDER=['nr','name','text','selten','serie'];
@@ -421,6 +422,44 @@ function blitz(x){
   const d=$('#dBlitz');$('#bStufe').textContent=stufe(x);$('#bName').textContent=(x.name||x.nr).replace(' (?)','');$('#bNr').textContent=x.name?x.nr:'';
   if(!d.open)d.showModal();navigator.vibrate?.([40,60,300]);
   clearTimeout(bUhr);bUhr=setTimeout(()=>d.close(),4200);
+}
+// Zu jeder vollen Stufe gehört eine eigene Überraschung. Noch mal ansehen: auf „Komplett“ tippen.
+const EI={
+  R:['Kartoffelregen!','Alle Mann in Deckung! Oder Mund auf!'],
+  SR:['Großputz!','Die ganze Mauer wird geschrubbt. Auch die Ecken!'],
+  SSR:['Aus dem Weg!','Die Pferde sind wieder ausgebüxt!'],
+  UR:['Freiheit!','Sie fliegen einfach über die Mauer. Einfach so.'],
+  JP:['Spiegelwelt','Irgendwas ist hier falsch herum …'],
+  PR:['Titanen-Parade!','Nicht schießen, die haben heute frei!'],
+  GP:['Goldrausch!','Die Schatzkammer ist geplatzt!'],
+  SLR:['Sternennacht','Schnell, wünsch dir eine Karte!'],
+  SP:['60-Meter-Katze!','Sie schaut über die Mauer. Und sie hat Hunger.'],
+  SSP:['Doppelte Katze!','Gut, dass es mich auch doppelt gibt. Will wer tauschen?'],
+  SGP:['Geisterkatze','Ich bin durchsichtig. Genau wie deine Karten!']
+};
+let eUhr;
+function ei(st){
+  const e=EI[st];if(!e)return;
+  const d=$('#dEi'), b=$('#eBild'), z=(a,c)=>a+Math.random()*(c-a), neu=[];
+  const teil=(cl,t,css)=>{const x=el('i',cl,t);x.style.cssText=css;neu.push(x)};
+  const katze=cl=>{const x=document.querySelector('#kater .katze').cloneNode(true);x.setAttribute('class','katze '+cl);neu.push(x)};
+  const viele=(n,f)=>{for(let i=0;i<n;i++)f(i)};
+  if(st==='R')viele(38,()=>{const g=z(34,70);teil('faellt',null,`left:${z(-4,92)}%;width:${g}px;height:${g*.74}px;animation-duration:${z(1.6,3)}s;animation-delay:${z(0,2.6)}s`)});
+  if(st==='SR'){viele(30,()=>{const g=z(22,90);teil('blase',null,`left:${z(-5,95)}%;width:${g}px;height:${g}px;animation-duration:${z(3,5.5)}s;animation-delay:${z(0,2)}s`)});teil('besen','🧹','')}
+  if(st==='SSR')viele(11,i=>teil('rennt','🐎',`bottom:${z(3,46)}%;font-size:${z(54,104)}px;animation-duration:${z(1.7,2.9)}s;animation-delay:${i*.3}s`));
+  if(st==='UR')viele(20,()=>teil('fliegt','🕊️',`top:${z(28,96)}%;font-size:${z(24,54)}px;animation-duration:${z(2.8,4.6)}s;animation-delay:${z(0,2.2)}s`));
+  if(st==='PR')viele(3,i=>{const x=el('span','parade');x.style.animationDelay=i*2+'s';for(const c of['ta l','ta r','tk']){const m=el('img',c);m.alt='';m.src=`titan/${c==='tk'?'':'arm-'}${i+1}.png`;x.append(m)}neu.push(x)});
+  if(st==='GP')viele(60,()=>{const g=z(18,40);teil('muenze',null,`left:${z(-3,98)}%;width:${g}px;height:${g}px;animation-duration:${z(1.5,2.8)}s,${z(.4,.9)}s;animation-delay:${z(0,3)}s`)});
+  if(st==='SLR'){viele(70,()=>{const g=z(1,4);teil('stern',null,`left:${z(0,100)}%;top:${z(0,100)}%;width:${g}px;height:${g}px;animation-delay:${z(-2,0)}s`)});viele(9,i=>teil('schnuppe',null,`left:${z(20,115)}%;top:${z(-5,45)}%;animation-delay:${.4+i*.6}s`))}
+  if(st==='SP'){katze('riese');viele(5,i=>teil('dampf',null,`left:${i*24-16}vw;animation-delay:${.2+i*.15}s`))}
+  if(st==='SSP'){katze('zwilling eins');katze('zwilling zwei')}
+  if(st==='SGP'){katze('geist');viele(12,()=>teil('glas',null,`left:${z(0,92)}%;top:${z(20,90)}%;rotate:${z(-35,35)}deg;animation-delay:${z(-4,0)}s`))}
+  $('#eTitel').textContent=e[0];$('#eText').textContent=e[1];
+  b.replaceChildren(...neu);d.className='ei-'+st;
+  document.documentElement.classList.toggle('spiegel',st==='JP');
+  if(!d.open)d.showModal();
+  if('SSR PR SP'.split(' ').includes(st)){beben();navigator.vibrate?.([80,60,80,60,200])}
+  clearTimeout(eUhr);eUhr=setTimeout(()=>d.close(),st==='PR'?8800:st==='JP'?8000:7000);
 }
 function zKeller(s,k){
   const fehlt=k.filter(x=>!s.some(y=>y.hat[x.id])).length, auf=!fehlt||s.some(y=>y.extra.keller);
@@ -530,6 +569,9 @@ $('#aSenden').onclick=()=>{
   scrollTo(0,0);sag(`Ich bringe die Anfrage zu ${er}!`,!0);
 };
 $('#fZu').onclick=()=>$('#dFeier').close();
+$('#dFeier').addEventListener('close',()=>{const s=nachFeier;nachFeier='';if(s)setTimeout(()=>ei(s),250)});
+$('#dEi').onclick=()=>$('#dEi').close();
+$('#dEi').addEventListener('close',()=>{if($('#dEi').open)return;clearTimeout(eUhr);document.documentElement.classList.remove('spiegel');$('#eBild').replaceChildren()});
 $('#suche').oninput=$('#filter').onchange=$('#stufe').onchange=male;
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{ansicht=b.dataset.v;zeichne();scrollTo(0,0)});
 // Gedrückt halten: Salut
