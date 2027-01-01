@@ -1,6 +1,7 @@
 (function(){
 'use strict';
-const LEUTE=[['lena','Lena'],['anna','Anna'],['levi','Levi'],['julia','Julia']];
+// Der erste Wert ist der Dateiname in /daten/ und darf sich nie ändern. Der zweite ist der angezeigte Name.
+const LEUTE=[['lena','Hange'],['anna','Anna'],['levi','Levi'],['julia','Julia']];
 const $=s=>document.querySelector(s);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
@@ -18,9 +19,9 @@ let offen=lies('aot-offen',{});   // eigene Änderungen, die noch nicht auf dem 
 
 /* ---------- Daten ---------- */
 // anf: Tauschanfragen, die diese Person gestellt hat. antw: ihre Antworten auf Anfragen von anderen.
-const leer=()=>({karten:{},hat:{},dop:{},anf:{},antw:{}});
+const leer=()=>({karten:{},hat:{},dop:{},anf:{},antw:{},extra:{}});
 const kopie=d=>({...leer(),...JSON.parse(JSON.stringify(d||{}))});
-const anwenden=(d,ops)=>{for(const o of ops){if(o.anf)d.anf[o.id]=o.anf;else if(o.antw)d.antw[o.id]=o.antw;else if(o.karte)d.karten[o.id]=o.karte;else if('dop'in o){if(o.dop>0){d.dop[o.id]=o.dop;d.hat[o.id]=1}else delete d.dop[o.id]}else if(o.hat)d.hat[o.id]=1;else{delete d.hat[o.id];delete d.dop[o.id]}}return d};
+const anwenden=(d,ops)=>{for(const o of ops){if('extra'in o)d.extra[o.id]=o.extra;else if(o.anf)d.anf[o.id]=o.anf;else if(o.antw)d.antw[o.id]=o.antw;else if(o.karte)d.karten[o.id]=o.karte;else if('dop'in o){if(o.dop>0){d.dop[o.id]=o.dop;d.hat[o.id]=1}else delete d.dop[o.id]}else if(o.hat)d.hat[o.id]=1;else{delete d.hat[o.id];delete d.dop[o.id]}}return d};
 const sicht=id=>anwenden(kopie(stand[id]),offen[id]||[]);
 const alle=()=>LEUTE.map(p=>sicht(p[0]));
 function karten(s){
@@ -32,7 +33,7 @@ function karten(s){
 function aendere(ops){
   // pro Karte zählt nur die letzte Änderung, so bleibt die Liste kurz
   const m=new Map();
-  for(const o of(offen[ich]||[]).concat(ops)){const k=(o.anf?'a':o.antw?'w':o.karte?'k':'dop'in o?'d':'h')+o.id;m.delete(k);m.set(k,o)}
+  for(const o of(offen[ich]||[]).concat(ops)){const k=('extra'in o?'x':o.anf?'a':o.antw?'w':o.karte?'k':'dop'in o?'d':'h')+o.id;m.delete(k);m.set(k,o)}
   offen[ich]=[...m.values()];merk('aot-offen',offen);zeichne();
   if(modus==='auto')sichern();
 }
@@ -143,7 +144,7 @@ function getauscht(x){
   ops.push(x.von?{id:x.id,anf:{...x.a,fertig:1}}:{id:x.id,antw:{...x.w,fertig:1}});
   const neu=x.krieg.filter(c=>!d.hat[c]);
   aendere(ops);sag('Tausch eingetragen, deine Karten stimmen wieder!',!0);
-  for(const c of neu){satzVoll(c);if($('#dFeier').open)break}
+  if(!neu.some(satzVoll))blitz(k.filter(x=>neu.includes(x.id)).sort((a,b)=>nachStufe(b,a))[0]);
 }
 function zAnfrage(x,s,k){
   const p=LEUTE[x.i], c=farbe(el('section','card handel anfrage'),p[0]), er=p[1];
@@ -195,7 +196,9 @@ function zeichne(){
   const s=alle(), k=karten(s), mi=LEUTE.findIndex(p=>p[0]===ich);
   const sig=JSON.stringify([s,ich,ansicht,modus,$('#filter').value,$('#stufe').value,$('#suche').value]);
   if(sig===alt)return;alt=sig;
-  document.querySelectorAll('.halsband').forEach(x=>x.setAttribute('href','katze/halsband'+(mi<0?'':'-'+ich)+'.png'));
+  document.querySelectorAll('.halsband').forEach(x=>x.setAttribute('href','katze/halsband'+(s.some(x=>x.extra.keller)?'-gold':mi<0?'':'-'+ich)+'.png'));
+  const tr=mi<0?'':s[mi].extra.trupp, um={garnison:'-garnison',polizei:'-polizei'}[tr]||'';
+  document.querySelectorAll('.koerper').forEach(x=>x.setAttribute('href','katze/koerper'+um+'.png'));
   document.documentElement.style.setProperty('--ich',mi<0?'var(--line)':'var(--'+ich+')');
   $('#wer').textContent=mi<0?'Name wählen':'Ich bin '+LEUTE[mi][1];
   for(const v of['karten','stand','tausch'])$('#v-'+v).hidden=v!==ansicht;
@@ -230,7 +233,7 @@ function zKarten(s,k,mi){
     LEUTE.forEach((p,i)=>{
       const an=!!s[i].hat[x.id], mein=i===mi, b=farbe(el(mein?'button':'div','p'+(an?' an':'')+(mein?' mein':'')+(mein&&an&&frisch===x.id?' frisch':'')),p[0]);
       const dp=s[i].dop[x.id]||0;b.append(el('i','',dp?'+'+dp:null));if(dp)b.classList.add('dop');b.setAttribute('aria-label',`${p[1]}: ${x.name||x.nr} ${an?'vorhanden':'fehlt'}${dp?', '+dp+' doppelt':''}`);
-      if(mein){b.dataset.k=x.id;b.onclick=()=>{frisch=x.id;aendere([{id:x.id,hat:!an}]);frisch=null;if(!an){lob(x);satzVoll(x.id)}}}else b.setAttribute('role','img');
+      if(mein){b.dataset.k=x.id;b.onclick=()=>{frisch=x.id;aendere([{id:x.id,hat:!an}]);frisch=null;if(!an){lob(x);satzVoll(x.id)||blitz(x)}}}else b.setAttribute('role','img');
       r.append(b)});
     box.append(r);
   }
@@ -253,7 +256,7 @@ function zStand(s,k){
     r.append(h,...s.map(y=>el('td','',x.filter(z=>y.hat[z.id]).length)));tb.append(r);
   }
   tab.append(th,tb);c.append(el('h2','','Nach Seltenheit'),el('p','','Von häufig nach selten.'),tab);
-  $('#stand').replaceChildren(mauer(s,k),a,zDoppelt(s,k),c);
+  $('#stand').replaceChildren(...[mauer(s,k),a,zDoppelt(s,k),c,zJagd(s),zTrupp(s),zKeller(s,k)].filter(Boolean));
 }
 // Wie viele Karten jeder übrig hat. Gezählt wird jedes zusätzliche Stück.
 const dOffen=new Set();
@@ -289,13 +292,13 @@ function mauer(s,k){
 function satzVoll(id){
   const s=sicht(ich), k=karten(alle()), x=k.find(y=>y.id===id);if(!x)return;
   const t=k.filter(y=>stufe(y)===stufe(x)&&(y.serie||'')===(x.serie||''));
-  if(!t.every(y=>s.hat[y.id]))return;
+  if(!t.every(y=>s.hat[y.id]))return false;
   const ganz=k.every(y=>s.hat[y.id]);
   $('#fTitel').textContent=ganz?'Alle Karten komplett!':stufe(x)+' komplett!';
   $('#fText').textContent=ganz?'Du hast wirklich jede einzelne Karte. Die Mauer steht!':t.length===1?'Du hast die Karte dieser Stufe.':`Du hast alle ${t.length} Karten dieser Stufe.`;
   farbe($('#dFeier'),ich);
   $('#konfetti').replaceChildren(...Array.from({length:44},(_,i)=>{const e=el('i');e.style.cssText=`left:${Math.random()*100}%;animation-delay:${(-Math.random()*3).toFixed(2)}s;animation-duration:${(2.4+Math.random()*2).toFixed(2)}s;background:${i%3?'var(--f)':'#e5b740'}`;return e}));
-  $('#dFeier').showModal();
+  $('#dFeier').showModal();return true;
 }
 /* ---------- Karten eintragen ---------- */
 const FELDER=['nr','name','text','selten','serie'];
@@ -330,7 +333,7 @@ $('#fKarte').onsubmit=e=>{
   if(!da)ops.push({id,karte:{...k,t:Date.now()}});
   if(f.hab.checked)ops.push({id,hat:true});
   if(ops.length)aendere(ops);
-  if(f.hab.checked)satzVoll(id);
+  if(f.hab.checked&&!satzVoll(id))blitz(karten(alle()).find(x=>x.id===id));
   melde(da?'Die Karte war schon in der Liste.':'Karte eingetragen.');
   f.nr.value=f.name.value=f.text.value='';f.nr.focus();
 };
@@ -339,6 +342,86 @@ $('#kWeg').onclick=e=>{
   if(e.target.textContent!==w)return void(e.target.textContent=w);
   aendere([{id:bearbeite.id,karte:{weg:1,t:Date.now()}}]);$('#dKarte').close();melde('Karte gelöscht.');
 };
+
+/* ---------- Trupp, Titanen, Verwandlung, Keller ---------- */
+const setze=(id,extra)=>aendere([{id,extra}]);
+const TRUPP={
+  aufklaerung:['Aufklärungstrupp','Grüner Umhang',['Wir gehen raus und holen uns die nächste Karte!','Hinter der Mauer warten noch viele Packungen.','Hast du Angst? Ich auch. Packung auf!']],
+  garnison:['Garnison','Roter Umhang',['Die Mauer hält. Ich hab heute schon zweimal geklopft.','Erst die Mauer, dann das Fischbrötchen.','Hier kommt keiner durch. Außer der Postbote mit Karten.']],
+  polizei:['Militärpolizei','Blauer Umhang',['Ausweis bitte. Ach, du bist es.','Sind alle Karten ordentlich abgeheftet? Ich kontrolliere das.','Ich bin im Dienst. Streicheln nur mit Genehmigung.']]
+};
+function zTrupp(s){
+  const mi=LEUTE.findIndex(p=>p[0]===ich);if(mi<0)return null;
+  const c=el('section','card'), b=el('div','trupps');
+  c.append(el('h2','','Dein Trupp'),el('p','','Such dir aus, wohin du gehörst. Die Wachkatze zieht sich für dich um.'),b);
+  for(const[id,t]of Object.entries(TRUPP)){
+    const k=el('button','t-'+id,t[0]), an=s[mi].extra.trupp===id, l=LEUTE.filter((p,i)=>s[i].extra.trupp===id).map(p=>p[1]);
+    k.append(el('small','',l.length?und(l):t[1]));k.setAttribute('aria-pressed',an);
+    k.onclick=()=>{setze('trupp',id);sag('Willkommen! Trupp: '+t[0]+'. '+t[2][0],!0)};b.append(k)}
+  return c;
+}
+function zJagd(s){
+  const n=LEUTE.map((p,i)=>[p,s[i].extra.titan||0]).sort((a,b)=>b[1]-a[1]);if(!n[0][1])return null;
+  const c=el('section','card');c.append(el('h2','','Titanen-Jagd'),el('p','','So viele Titanen habt ihr von der Mauer geholt.'));
+  for(const[p,z]of n){const r=farbe(el('div','jagd'),p[0]);r.append(el('span','',p[1]),el('b','',z));c.append(r)}
+  return c;
+}
+// Ab und zu schaut ein Titan hinter der Leiste unten hervor
+const ruhig=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+let tUhr;
+const naechsterTitan=ms=>{clearTimeout(tUhr);tUhr=setTimeout(titan,ms)};
+function titan(){
+  const t=$('#titan'), a=document.activeElement;
+  if(!ich||document.hidden||document.querySelector('dialog[open]')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox'))return naechsterTitan(20000);
+  const n=1+Math.floor(Math.random()*3), rum=Math.random()<.5;
+  t.querySelector('.tk').src='titan/'+n+'.png';t.querySelectorAll('.ta').forEach(x=>x.src='titan/arm-'+n+'.png');
+  t.className=rum?'rum':'';t.hidden=false;beben();navigator.vibrate?.([120,80,120]);
+  sag(zufall(['TITAN GESICHTET! Tipp ihn an, schnell!','ALARM! Ein Titan an der Mauer! Tipp ihn an!','Da! Ein Titan! Hol ihn runter!']));
+  t.onclick=()=>{
+    t.onclick=null;t.classList.add('weg');navigator.vibrate?.(60);
+    const z=(sicht(ich).extra.titan||0)+1;setze('titan',z);
+    sag(z===1?'TREFFER! Dein allererster Titan!':z%10===0?`${z} Titanen! ${meinName()}, du bist eine Legende!`:zufall([`Treffer! Das war Titan Nummer ${z}.`,`Genau in den Nacken! Schon ${z} Titanen.`,`Und weg ist er! ${z} Stück, ${meinName()}.`]),!0);
+    setTimeout(()=>t.hidden=true,1500);naechsterTitan(240000+Math.random()*360000);
+  };
+  const lauf=t.querySelector('.lauf');
+  lauf.onanimationend=e=>{if(e.target!==lauf||t.classList.contains('weg'))return;t.hidden=true;t.onclick=null;sag(zufall(['Mist, er ist entkommen …','Zu langsam! Der kommt bestimmt wieder.']));naechsterTitan(240000+Math.random()*360000)};
+}
+function beben(){if(ruhig())return;const b=document.body;b.classList.remove('bebt');void b.offsetWidth;b.classList.add('bebt');setTimeout(()=>b.classList.remove('bebt'),900)}
+// Große Verwandlung bei seltenen Karten, ab GP
+let bUhr;
+function blitz(x){
+  if(!x||rang(x)<STUFEN.indexOf('GP')||rang(x)===99)return;
+  const d=$('#dBlitz');$('#bStufe').textContent=stufe(x);$('#bName').textContent=(x.name||x.nr).replace(' (?)','');$('#bNr').textContent=x.name?x.nr:'';
+  if(!d.open)d.showModal();navigator.vibrate?.([40,60,300]);
+  clearTimeout(bUhr);bUhr=setTimeout(()=>d.close(),4200);
+}
+function zKeller(s,k){
+  const fehlt=k.filter(x=>!s.some(y=>y.hat[x.id])).length, auf=!fehlt||s.some(y=>y.extra.keller);
+  const c=el('section','card kellerkarte'), t=el('button','tuer'+(auf?' offen':''));
+  t.append(el('i'));t.setAttribute('aria-label',auf?'Keller betreten':'Verschlossene Kellertür');
+  c.append(el('h2','','Der Keller'),t,el('p','',auf?'Der Schlüssel passt. Die Tür ist offen …':`Verschlossen. Den Schlüssel bekommt ihr, wenn ihr vier zusammen alle Karten habt. Es ${fehlt===1?'fehlt noch 1 Karte':`fehlen noch ${fehlt} Karten`}.`));
+  t.onclick=()=>{
+    if(!auf){t.classList.remove('ruettelt');void t.offsetWidth;t.classList.add('ruettelt');navigator.vibrate?.(50);
+      return sag(zufall(['Abgeschlossen. Ich hab schon mit der Pfote dran gekratzt.','Psst … dahinter liegt etwas. Ich darf nichts sagen.',`Ohne Schlüssel geht da nichts. Noch ${fehlt}!`,'Hast du das auch gehört?']))}
+    if(!sicht(ich||'lena').extra.keller&&ich)setze('keller',1);
+    keller();
+  };
+  return c;
+}
+function keller(){
+  const s=alle(), k=karten(s), w=$('#kBuch'), p=t=>w.append(el('p','',t));w.replaceChildren();
+  p('Ihr vier,');
+  p('wenn ihr das lest, habt ihr es wirklich geschafft. Ich habe jeden Abend auf der Mauer gesessen und mitgezählt. Und damit es niemand vergisst, habe ich alles aufgeschrieben.');
+  LEUTE.forEach((q,i)=>{
+    const n=k.filter(x=>s[i].hat[x.id]), z=s[i].extra.titan||0, nur=n.filter(x=>s.filter(y=>y.hat[x.id]).length===1).sort((a,b)=>nachStufe(b,a)), b=farbe(el('div','eintrag'),q[0]);
+    const top=nur[0]||[...n].sort((a,b)=>nachStufe(b,a))[0];
+    b.append(el('b','',`${rangName(n.length,k.length)} ${q[1]}`),el('span','',`${n.length} ${n.length===1?'Karte':'Karten'}${z?`, ${z} ${z===1?'Titan':'Titanen'} besiegt`:''}.${top?` ${nur[0]?'Nur bei dir':'Dein Schatz'}: ${kName(top)}.`:''}`));w.append(b)});
+  p('Allein hätte das keiner von euch geschafft. Jede Karte, die einem gefehlt hat, hatte ein anderer. Genau so hält eine Mauer.');
+  p('Ich habe übrigens noch nie jemandem erzählt, was hinter dem Meer liegt. Aber ich habe gehört, es gibt dort noch mehr Packungen.');
+  p('Danke, dass ich eure Wachkatze sein durfte. Das goldene Halsband trage ich ab heute nur für euch.');
+  w.append(el('p','pfotenzeichen','Eure Wachkatze'));
+  $('#dKeller').showModal();$('#dKeller').scrollTop=0;
+}
 
 /* ---------- Start ---------- */
 let uhr, uhr2;
@@ -359,7 +442,7 @@ function tauschZahl(){
 const und=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1];
 // Eigene Begrüßungen. Wer hier nicht steht, bekommt die normale.
 const GRUSS={
-  lena:tag=>`${tag} Lena … oder soll ich eher sagen … Hange!`,
+  lena:tag=>`${tag}, Hange! Was macht die Titanen-Forschung?`,
   levi:()=>'Willkommen, Hauptgefreiter Levi!'
 };
 function gruss(){
@@ -380,6 +463,7 @@ function plaudern(){
   if(t.length)l.push(`Schau mal bei Tauschen, ${und(t)} ${t.length>1?'haben':'hat'} etwas für dich.`);
   const sel=k.filter(x=>s.filter(y=>y.hat[x.id]).length===1&&m.hat[x.id]);
   if(sel.length)l.push(`${kName(zufall(sel))} hast nur du. Gut aufpassen!`);
+  const tr=TRUPP[m.extra.trupp];if(tr)l.push(...tr[2]);
   l.push(`Ich halte hier Wache, ${meinName()}.`,'Miau. Alles ruhig auf der Mauer.','Doppelte Karte? Tipp auf ihren Namen und zähl sie hoch.');
   sag(zufall(l.filter(x=>x!==$('#blase').textContent)),!0);
 }
@@ -421,7 +505,20 @@ $('#aSenden').onclick=()=>{
 $('#fZu').onclick=()=>$('#dFeier').close();
 $('#suche').oninput=$('#filter').onchange=$('#stufe').onchange=zeichne;
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{ansicht=b.dataset.v;zeichne();scrollTo(0,0)});
-$('#kater').onclick=plaudern;
+// Gedrückt halten: Salut
+let hUhr, salutiert=false;
+const kat=$('#kater');
+kat.onpointerdown=()=>{salutiert=false;clearTimeout(hUhr);hUhr=setTimeout(()=>{if(!ich)return;salutiert=true;
+  const s=alle(), k=karten(s), n=Object.keys(sicht(ich).hat).length;
+  sag(zufall([`Zu Befehl, ${ich==='levi'?'Hauptgefreiter':rangName(n,k.length)} ${meinName()}!`,`Ich gebe mein Herz, ${meinName()}! Und mein Fischbrötchen!`]));
+  kat.classList.remove('klatscht');kat.classList.add('salutiert');navigator.vibrate?.(40)},450)};
+const salutEnde=()=>{clearTimeout(hUhr);if(salutiert)setTimeout(()=>kat.classList.remove('salutiert'),1600)};
+kat.onpointerup=kat.onpointercancel=kat.onpointerleave=salutEnde;
+kat.oncontextmenu=e=>e.preventDefault();
+kat.onclick=()=>{if(salutiert)return void(salutiert=false);plaudern()};
+$('#dBlitz').onclick=()=>$('#dBlitz').close();
+$('#kellerZu').onclick=()=>$('#dKeller').close();
+naechsterTitan(45000+Math.random()*75000);
 zeichne();if(!ich)$('#dWer').showModal();else gruss();setTimeout(()=>begruesst=true,6500);
 navigator.storage?.persist?.().catch(()=>{});
 runde();setInterval(runde,10000);document.addEventListener('visibilitychange',runde);

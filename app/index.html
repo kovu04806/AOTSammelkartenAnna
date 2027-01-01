@@ -34,7 +34,8 @@
 
 <div id="info" role="status" hidden></div>
 
-<div id="begleiter"><button id="kater" aria-label="Wachkatze ansprechen"><svg class="katze" viewBox="0 0 200 226" aria-hidden="true"><image class="schwanz" href="katze/schwanz.png" x="-10" y="-10" width="220" height="246"/><image href="katze/koerper.png" x="-10" y="-10" width="220" height="246"/><image class="auf" href="katze/auf.png" x="-10" y="-10" width="220" height="246"/><image class="zu" href="katze/zu.png" x="-10" y="-10" width="220" height="246"/><image class="mund" href="katze/mund.png" x="-10" y="-10" width="220" height="246"/><image class="lach" href="katze/lach.png" x="-10" y="-10" width="220" height="246"/><image class="halsband" href="katze/halsband.png" x="-10" y="-10" width="220" height="246"/><image class="pfote li" href="katze/li.png" x="-10" y="-10" width="220" height="246"/><image class="pfote re" href="katze/re.png" x="-10" y="-10" width="220" height="246"/></svg></button><div id="blase" role="status" hidden></div></div>
+<button id="titan" aria-label="Titan angreifen" hidden><span class="lauf"><span class="wipp"><img class="ta l" alt="" draggable="false"><img class="ta r" alt="" draggable="false"><img class="tk" alt="" draggable="false"></span><i class="hieb"></i><i class="dampf"></i><i class="dampf"></i><i class="dampf"></i></span></button>
+<div id="begleiter"><button id="kater" aria-label="Wachkatze ansprechen"><svg class="katze" viewBox="0 0 200 226" aria-hidden="true"><image class="schwanz" href="katze/schwanz.png" x="-10" y="-10" width="220" height="246"/><image class="koerper" href="katze/koerper.png" x="-10" y="-10" width="220" height="246"/><image class="auf" href="katze/auf.png" x="-10" y="-10" width="220" height="246"/><image class="zu" href="katze/zu.png" x="-10" y="-10" width="220" height="246"/><image class="mund" href="katze/mund.png" x="-10" y="-10" width="220" height="246"/><image class="lach" href="katze/lach.png" x="-10" y="-10" width="220" height="246"/><image class="halsband" href="katze/halsband.png" x="-10" y="-10" width="220" height="246"/><image class="pfote li" href="katze/li.png" x="-10" y="-10" width="220" height="246"/><image class="pfote re" href="katze/re.png" x="-10" y="-10" width="220" height="246"/><image class="salut" href="katze/salut.png" x="-10" y="-10" width="220" height="246"/></svg></button><div id="blase" role="status" hidden></div></div>
 
 <nav class="nav" aria-label="Bereiche">
   <button data-v="karten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-3 5 13-8 3z"/><path d="M14 4h6v14h-2"/></svg>Karten</button>
@@ -43,7 +44,7 @@
 </nav>
 
 <dialog id="dWer"><div class="edit"><h2>Wer bist du?</h2><div id="personen"></div></div></dialog>
-<dialog id="dFeier" aria-labelledby="fTitel"><div class="edit feier"><div id="konfetti" aria-hidden="true"></div><svg class="katze" viewBox="0 0 200 226" aria-hidden="true"><image class="schwanz" href="katze/schwanz.png" x="-10" y="-10" width="220" height="246"/><image href="katze/koerper.png" x="-10" y="-10" width="220" height="246"/><image class="auf" href="katze/auf.png" x="-10" y="-10" width="220" height="246"/><image class="zu" href="katze/zu.png" x="-10" y="-10" width="220" height="246"/><image class="mund" href="katze/mund.png" x="-10" y="-10" width="220" height="246"/><image class="lach" href="katze/lach.png" x="-10" y="-10" width="220" height="246"/><image class="halsband" href="katze/halsband.png" x="-10" y="-10" width="220" height="246"/><image class="pfote li" href="katze/li.png" x="-10" y="-10" width="220" height="246"/><image class="pfote re" href="katze/re.png" x="-10" y="-10" width="220" height="246"/></svg><h2 id="fTitel"></h2><p id="fText"></p><button id="fZu" class="primary">Weiter sammeln</button></div></dialog>
+<dialog id="dFeier" aria-labelledby="fTitel"><div class="edit feier"><div id="konfetti" aria-hidden="true"></div><svg class="katze" viewBox="0 0 200 226" aria-hidden="true"><image class="schwanz" href="katze/schwanz.png" x="-10" y="-10" width="220" height="246"/><image class="koerper" href="katze/koerper.png" x="-10" y="-10" width="220" height="246"/><image class="auf" href="katze/auf.png" x="-10" y="-10" width="220" height="246"/><image class="zu" href="katze/zu.png" x="-10" y="-10" width="220" height="246"/><image class="mund" href="katze/mund.png" x="-10" y="-10" width="220" height="246"/><image class="lach" href="katze/lach.png" x="-10" y="-10" width="220" height="246"/><image class="halsband" href="katze/halsband.png" x="-10" y="-10" width="220" height="246"/><image class="pfote li" href="katze/li.png" x="-10" y="-10" width="220" height="246"/><image class="pfote re" href="katze/re.png" x="-10" y="-10" width="220" height="246"/></svg><h2 id="fTitel"></h2><p id="fText"></p><button id="fZu" class="primary">Weiter sammeln</button></div></dialog>
 <dialog id="dKarte"><div class="edit">
   <form id="fKarte">
     <h2 id="kTitel"></h2>
@@ -63,6 +64,13 @@
   <h2 id="aTitel"></h2><div id="aListen"></div>
   <div class="afuss"><p id="aSumme" aria-live="polite"></p><div class="actions"><button type="button" id="aZu">Schließen</button><button type="button" class="primary" id="aSenden">Anfrage senden</button></div></div>
 </div></dialog>
+
+<dialog id="dBlitz" aria-label="Seltene Karte"><div class="himmel"></div>
+<svg class="strahl" viewBox="0 0 200 600" preserveAspectRatio="none" aria-hidden="true"><path d="M118 0L62 210L104 222L48 400L96 410L80 600L164 372L112 358L170 190L120 176L166 0z"/></svg>
+<i class="dampf"></i><i class="dampf"></i><i class="dampf"></i><i class="dampf"></i><i class="dampf"></i>
+<div class="btext"><b id="bStufe"></b><strong id="bName"></strong><span id="bNr"></span></div></dialog>
+
+<dialog id="dKeller" aria-labelledby="kellerT"><div class="edit"><h2 id="kellerT">Im Keller</h2><div id="kBuch"></div><button type="button" id="kellerZu" class="primary">Leise wieder hochgehen</button></div></dialog>
 
 <script src="cards.js"></script>
 <script src="app.js"></script>

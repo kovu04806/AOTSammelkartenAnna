@@ -182,3 +182,81 @@ button:disabled{opacity:.35;cursor:default}
 #aListen small{display:block;color:var(--mute)}
 .afuss{position:sticky;bottom:0;background:var(--card);padding:10px 0 4px;border-top:1px solid var(--line)}
 .afuss p{margin:0}
+
+/* ---------- Titanen-Alarm ---------- */
+#titan{position:fixed;z-index:4;left:0;bottom:calc(40px + env(safe-area-inset-bottom));width:0;height:0;padding:0;border:0;background:none;min-height:0;-webkit-tap-highlight-color:transparent}
+#titan[hidden]{display:none}
+#titan .lauf{position:absolute;bottom:0;left:0;width:240px;height:320px;animation:titanlauf 9s linear both}
+#titan.rum .lauf{animation-name:titanrum}
+#titan .wipp{position:absolute;inset:0;transform-origin:50% 100%;animation:titanwipp .9s ease-in-out infinite alternate}
+#titan img{position:absolute;user-select:none;-webkit-user-select:none}
+#titan .tk{inset:0;width:100%;height:100%}
+#titan .ta{width:80px;height:232px;top:168px;transform-origin:45px 30px;animation:titanarm .9s ease-in-out infinite alternate}
+#titan .l{left:-8px}
+#titan .r{right:-8px;scale:-1 1;animation-direction:alternate-reverse}
+@keyframes titanlauf{from{transform:translateX(-250px)}to{transform:translateX(100vw)}}
+@keyframes titanrum{from{transform:translateX(100vw)}to{transform:translateX(-250px)}}
+@keyframes titanwipp{from{transform:rotate(-3deg) translateY(6px)}to{transform:rotate(3deg) translateY(-4px)}}
+@keyframes titanarm{from{transform:rotate(-9deg)}to{transform:rotate(12deg)}}
+#titan.weg{pointer-events:none}
+#titan.weg .lauf{animation-play-state:paused}
+#titan.weg .wipp{animation:titanfall 1.3s .18s ease-in both}
+@keyframes titanfall{to{transform:translateY(360px) rotate(14deg)}}
+.hieb{display:none;position:absolute;left:-20px;right:-20px;top:120px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 14px 4px #ffe9a0;transform:rotate(-22deg)}
+#titan.weg .hieb{display:block;animation:hieb .35s ease-out both}
+@keyframes hieb{from{transform:rotate(-22deg) scaleX(0)}60%{transform:rotate(-22deg) scaleX(1);opacity:1}to{transform:rotate(-22deg) scaleX(1);opacity:0}}
+.dampf{position:absolute;display:block;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,255,255,0) 68%);opacity:0}
+#titan .dampf{bottom:10px;left:-10px}
+#titan .dampf:nth-of-type(3){left:60px}#titan .dampf:nth-of-type(4){left:110px}
+#titan.weg .dampf{animation:dampf 1.4s ease-out both}
+#titan.weg .dampf:nth-of-type(3){animation-delay:.15s}
+@keyframes dampf{0%{opacity:0;transform:scale(.4)}35%{opacity:.95}100%{opacity:0;transform:translateY(-170px) scale(2)}}
+.bebt main,.bebt .top,.bebt .nav{animation:beben .12s linear 6}
+@keyframes beben{25%{transform:translate(-4px,3px)}75%{transform:translate(4px,-3px)}}
+.jagd{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-top:1px solid var(--line);font-weight:600}
+.jagd span{color:var(--f)}.jagd b{font-size:20px}
+
+/* ---------- Verwandlung ---------- */
+#dBlitz{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;background:none;overflow:hidden;color:#fff}
+#dBlitz::backdrop{background:rgba(20,10,2,.55)}
+.himmel{position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,#fff6c4,#f2b61c 34%,#7a2f0a 78%,#2a0f06);animation:himmel 4.2s ease-out both}
+@keyframes himmel{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.strahl{position:absolute;left:50%;top:-4%;width:min(300px,76vw);height:108%;margin-left:calc(min(300px,76vw)/-2);transform-origin:50% 0;filter:drop-shadow(0 0 18px #fff2a0);animation:strahl 1.5s ease-out both}
+.strahl path{fill:#fffbe0;stroke:#ffd84a;stroke-width:5;stroke-linejoin:round}
+@keyframes strahl{0%{transform:scaleY(0);opacity:1}14%{transform:scaleY(1);opacity:1}55%{opacity:1}100%{transform:scaleY(1);opacity:0}}
+#dBlitz .dampf{bottom:-60px;width:60vw;height:60vw;animation:dampf 2.6s .5s ease-out both}
+#dBlitz .dampf:nth-of-type(1){left:-20vw}#dBlitz .dampf:nth-of-type(2){left:5vw;animation-delay:.8s}#dBlitz .dampf:nth-of-type(3){left:30vw;animation-delay:.6s}#dBlitz .dampf:nth-of-type(4){left:52vw;animation-delay:1s}#dBlitz .dampf:nth-of-type(5){left:72vw;animation-delay:.7s}
+.btext{position:absolute;left:16px;right:16px;top:50%;text-align:center;transform:translateY(-50%);animation:btext 3.7s .5s both;text-shadow:0 3px 0 #33150a,0 0 22px #33150a}
+.btext b{display:block;font:400 clamp(84px,30vw,150px)/1 Pirata,serif;color:#fff3b0;-webkit-text-stroke:3px #33150a;paint-order:stroke fill}
+.btext strong{display:block;font:400 clamp(34px,10vw,54px)/1.05 Pirata,serif;-webkit-text-stroke:3px #33150a;paint-order:stroke fill}
+.btext span{display:block;margin-top:8px;font-weight:700}
+@keyframes btext{0%{opacity:0;scale:2.4}12%{opacity:1;scale:1}85%{opacity:1}100%{opacity:0}}
+#dBlitz[open]{animation:beben .12s linear 9}
+
+/* ---------- Trupp und Salut ---------- */
+.trupps{display:grid;gap:8px}
+.trupps button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border-left:12px solid var(--u);min-height:54px}
+.trupps small{color:var(--mute);font-weight:400;text-align:right}
+.trupps [aria-pressed=true]{outline:3px solid #e5b740;font-weight:700}
+.t-aufklaerung{--u:#3e5c3c}.t-garnison{--u:#9a4a2c}.t-polizei{--u:#2f4a78}
+#kater{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.salut{display:none}
+#kater.salutiert .salut{display:block}
+#kater.salutiert .pfote{display:none}
+
+/* ---------- Keller ---------- */
+.kellerkarte{text-align:center}
+.tuer{position:relative;display:block;width:132px;height:176px;margin:6px auto 14px;padding:0;border:7px solid #57534d;border-bottom-width:4px;border-radius:66px 66px 0 0;background:repeating-linear-gradient(90deg,#5a3a21 0 20px,#2e1b0e 20px 22px);box-shadow:inset 0 0 26px #120a05;overflow:hidden}
+.tuer::before,.tuer::after{content:"";position:absolute;left:0;right:0;height:12px;background:#3a3835;box-shadow:0 1px 0 #77716a}
+.tuer::before{top:52px}.tuer::after{bottom:26px}
+.tuer i{position:absolute;z-index:1;left:50%;top:78px;width:34px;height:40px;margin-left:-17px;border-radius:6px;background:radial-gradient(circle at 50% 38%,#17100a 0 5px,transparent 6px),linear-gradient(#17100a,#17100a) 50% 70%/5px 15px no-repeat,#c99a34}
+.ruettelt{animation:beben .1s linear 4}
+.tuer.offen{background:radial-gradient(ellipse at 50% 100%,#ffe9a0,#d98a1e 45%,#3a1a08);box-shadow:0 0 26px #f2b61c}
+.tuer.offen i,.tuer.offen::before,.tuer.offen::after{display:none}
+#dKeller{background:#efe0b6;color:#2b1d10;color-scheme:only light}
+#kBuch p{color:#2b1d10;margin:0 0 12px}
+.eintrag{border-left:5px solid #8a5a24;padding:2px 0 2px 12px;margin:0 0 12px}
+.eintrag b,.eintrag span{display:block}
+.pfotenzeichen{font:400 26px/1 Pirata,serif;text-align:right}
+#kellerZu{width:100%;background:#4a2f1a;color:#fff3d6}
+@media (prefers-reduced-motion:reduce){.bebt main,.bebt .top,.bebt .nav,#dBlitz[open],.ruettelt,.wipp,#titan .ta,.strahl,#dBlitz .dampf{animation:none!important}.btext,.himmel{animation-name:himmel!important}#dBlitz .dampf{display:none}}
