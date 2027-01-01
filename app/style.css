@@ -156,3 +156,16 @@ button:disabled{opacity:.35;cursor:default}
 @media (max-width:699px){h1{font-size:36px;line-height:.95;max-width:5.4em}}
 .f textarea{color:var(--ink);font-size:16px;margin-top:4px}
 .name .bild{color:var(--ink);opacity:.85;font-style:italic;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---------- Doppelte Karten im Überblick ---------- */
+.dopp{border-top:1px solid var(--line)}
+.dopp summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer;font-weight:600;list-style:none}
+.dopp summary::-webkit-details-marker{display:none}
+.dopp summary span{color:var(--f)}
+.dopp summary span::after{content:"";display:inline-block;width:7px;height:7px;margin-left:10px;border:solid var(--mute);border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}
+.dopp[open] summary span::after{transform:rotate(-135deg)}
+.dopp summary b{font-size:20px}
+.dopp p{margin:0 0 12px}
+.dzeile{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0 7px 12px;border-left:3px solid var(--f)}
+.dzeile small{display:block;color:var(--mute)}
+.dopp .dzeile:last-child{margin-bottom:12px}

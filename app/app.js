@@ -181,7 +181,22 @@ function zStand(s,k){
     r.append(h,...s.map(y=>el('td','',x.filter(z=>y.hat[z.id]).length)));tb.append(r);
   }
   tab.append(th,tb);c.append(el('h2','','Nach Seltenheit'),el('p','','Von häufig nach selten.'),tab);
-  $('#stand').replaceChildren(mauer(s,k),a,c);
+  $('#stand').replaceChildren(mauer(s,k),a,zDoppelt(s,k),c);
+}
+// Wie viele Karten jeder übrig hat. Gezählt wird jedes zusätzliche Stück.
+const dOffen=new Set();
+function zDoppelt(s,k){
+  const c=el('section','card'), da=LEUTE.map((p,i)=>k.filter(x=>s[i].dop[x.id]).sort((x,y)=>nachStufe(y,x)||vgl(x.nr,y.nr)));
+  const ges=da.map((l,i)=>l.reduce((n,x)=>n+s[i].dop[x.id],0)), alles=ges.reduce((a,b)=>a+b,0);
+  c.append(el('h2','','Doppelte Karten'),el('p','',alles?`Zusammen habt ihr ${alles} ${alles===1?'Karte':'Karten'} übrig. Tippe auf einen Namen, um sie zu sehen.`:'Noch hat niemand eine Karte doppelt eingetragen.'));
+  LEUTE.forEach((p,i)=>{
+    const d=farbe(el('details','dopp'),p[0]), h=el('summary');d.open=dOffen.has(p[0]);
+    d.ontoggle=()=>dOffen[d.open?'add':'delete'](p[0]);
+    h.append(el('span','',p[1]),el('b','',ges[i]));d.append(h);
+    if(!da[i].length)d.append(el('p','','Keine doppelten Karten.'));
+    for(const x of da[i]){const r=el('div','dzeile'), n=el('span','',x.name||x.nr);if(x.name)n.append(el('small','',x.nr));r.append(n,el('b','','+'+s[i].dop[x.id]));d.append(r)}
+    c.append(d)});
+  return c;
 }
 // Jeder Stein ist eine Karte. Er bekommt die Farben von allen, die sie haben.
 function mauer(s,k){
