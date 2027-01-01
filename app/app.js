@@ -17,9 +17,10 @@ let stand=lies('aot-stand',{});   // zuletzt bekannter Stand von allen
 let offen=lies('aot-offen',{});   // eigene Änderungen, die noch nicht auf dem Server sind
 
 /* ---------- Daten ---------- */
-const leer=()=>({karten:{},hat:{},dop:{}});
+// anf: Tauschanfragen, die diese Person gestellt hat. antw: ihre Antworten auf Anfragen von anderen.
+const leer=()=>({karten:{},hat:{},dop:{},anf:{},antw:{}});
 const kopie=d=>({...leer(),...JSON.parse(JSON.stringify(d||{}))});
-const anwenden=(d,ops)=>{for(const o of ops){if(o.karte)d.karten[o.id]=o.karte;else if('dop'in o){if(o.dop>0){d.dop[o.id]=o.dop;d.hat[o.id]=1}else delete d.dop[o.id]}else if(o.hat)d.hat[o.id]=1;else{delete d.hat[o.id];delete d.dop[o.id]}}return d};
+const anwenden=(d,ops)=>{for(const o of ops){if(o.anf)d.anf[o.id]=o.anf;else if(o.antw)d.antw[o.id]=o.antw;else if(o.karte)d.karten[o.id]=o.karte;else if('dop'in o){if(o.dop>0){d.dop[o.id]=o.dop;d.hat[o.id]=1}else delete d.dop[o.id]}else if(o.hat)d.hat[o.id]=1;else{delete d.hat[o.id];delete d.dop[o.id]}}return d};
 const sicht=id=>anwenden(kopie(stand[id]),offen[id]||[]);
 const alle=()=>LEUTE.map(p=>sicht(p[0]));
 function karten(s){
@@ -31,7 +32,7 @@ function karten(s){
 function aendere(ops){
   // pro Karte zählt nur die letzte Änderung, so bleibt die Liste kurz
   const m=new Map();
-  for(const o of(offen[ich]||[]).concat(ops)){const k=(o.karte?'k':'dop'in o?'d':'h')+o.id;m.delete(k);m.set(k,o)}
+  for(const o of(offen[ich]||[]).concat(ops)){const k=(o.anf?'a':o.antw?'w':o.karte?'k':'dop'in o?'d':'h')+o.id;m.delete(k);m.set(k,o)}
   offen[ich]=[...m.values()];merk('aot-offen',offen);zeichne();
   if(modus==='auto')sichern();
 }
@@ -47,7 +48,7 @@ async function hol(id){
   const r=await fetch(url(id),{cache:'no-store'});
   if(r.status===404)return leer();
   if(!r.ok)throw Error(r.status);
-  const d=await r.json();return{karten:d.karten||{},hat:d.hat||{},dop:d.dop||{}};
+  const d=await r.json();return{...leer(),...d};
 }
 let laeuft=false;
 async function sichern(){
@@ -84,6 +85,7 @@ function zTausch(s,k,mi){
   if(mi<0){t.replaceChildren(el('p','empty','Wähl oben zuerst deinen Namen.'));return}
   const alt=$('#tSuche'), q=alt?alt.value:'', fok=alt&&document.activeElement===alt, out=[];
   if(modus==='hand'){const w=el('section','card warn');w.append(el('h2','','Speichern für alle fehlt noch'),el('p','','Gerade bleibt alles nur auf diesem Gerät. Dann läuft der Container noch mit einer alten docker-compose.yml.'));out.push(w)}
+  for(const x of anfragen(s,mi))out.push(zAnfrage(x,s,k));
   const p2=LEUTE.map((p,i)=>({p,i,krieg:passt(k,s[i],s[mi]),geb:passt(k,s[mi],s[i])})).filter(x=>x.i!==mi&&(x.krieg.length||x.geb.length))
     .sort((a,b)=>Math.min(b.krieg.length,b.geb.length)-Math.min(a.krieg.length,a.geb.length)||b.krieg.length-a.krieg.length);
   for(const x of p2){
@@ -93,6 +95,9 @@ function zTausch(s,k,mi){
       const u=el('ul');l.slice(0,30).forEach(y=>u.append(el('li','',y.name?y.name+' · '+y.nr:y.nr)));
       if(l.length>30)u.append(el('li','','und '+(l.length-30)+' weitere'));
       c.append(el('h3','',titel),u)}
+    const fr=frei(s,k,mi,x.i), ab=el('div','actions');
+    if(fr.krieg.length||fr.geb.length){const b=el('button','primary','Tausch anfragen');b.onclick=()=>frage(x.i);ab.append(b);c.append(ab)}
+    else c.append(el('p','hinweis','Alles davon steckt schon in einer Anfrage.'));
     out.push(c);
   }
   if(!p2.length){const c=el('section','card');c.append(el('h2','','Noch kein Tausch in Sicht'),el('p','','Sobald jemand eine Karte doppelt hat, die einem anderen fehlt, steht sie hier.'));out.push(c)}
@@ -113,6 +118,72 @@ function zTausch(s,k,mi){
   if(fok){feld.focus({preventScroll:true});feld.setSelectionRange(q.length,q.length)}
 }
 
+/* ---------- Tauschanfragen ---------- */
+// Jeder schreibt nur in seine eigene Datei: Die Anfrage steht bei dem, der fragt, die Antwort bei dem, der gefragt wird.
+function anfragen(s,mi){
+  if(mi<0)return[];
+  const l=[];
+  LEUTE.forEach((p,i)=>{for(const[id,a]of Object.entries(s[i].anf)){
+    const zu=LEUTE.findIndex(q=>q[0]===a.an);if(zu<0||zu===i||(i!==mi&&zu!==mi))continue;
+    const w=s[zu].antw[id], von=i===mi, ich_=von?a:w, er=von?w:a;
+    if(a.zur||ich_?.fertig)continue;
+    if(w&&!w.ja&&(!von||er?.fertig))continue;
+    l.push({id,a,w,von,i:von?zu:i,st:!w?'offen':w.ja?'ja':'nein',erFertig:!!er?.fertig,
+      krieg:(von?a.will:a.gebe)||[],geb:(von?a.gebe:a.will)||[]});
+  }});
+  return l.sort((x,y)=>wichtig(y)-wichtig(x)||y.a.t-x.a.t);
+}
+// Hier muss ich etwas tun
+const wichtig=x=>x.st==='offen'?!x.von:true;
+function antworte(x,mehr){aendere([x.von?{id:x.id,anf:{...x.a,...mehr}}:{id:x.id,antw:{...x.w,t:Date.now(),...mehr}}])}
+function getauscht(x){
+  const d=sicht(ich), ops=[], k=karten(alle());
+  for(const c of x.geb)if(d.dop[c]>0)ops.push({id:c,dop:d.dop[c]-1});
+  for(const c of x.krieg)ops.push(d.hat[c]?{id:c,dop:(d.dop[c]||0)+1}:{id:c,hat:true});
+  ops.push(x.von?{id:x.id,anf:{...x.a,fertig:1}}:{id:x.id,antw:{...x.w,fertig:1}});
+  const neu=x.krieg.filter(c=>!d.hat[c]);
+  aendere(ops);sag('Tausch eingetragen, deine Karten stimmen wieder!',!0);
+  for(const c of neu){satzVoll(c);if($('#dFeier').open)break}
+}
+function zAnfrage(x,s,k){
+  const p=LEUTE[x.i], c=farbe(el('section','card handel anfrage'),p[0]), er=p[1];
+  const ti=x.st==='nein'?er+' möchte nicht tauschen':x.st==='ja'?'Abgemacht mit '+er+'!':x.von?'Anfrage an '+er:er+' möchte tauschen';
+  c.append(el('h2','',ti));
+  const mi=LEUTE.findIndex(q=>q[0]===ich);
+  for(const[titel,l,wer]of[['Du bekommst',x.krieg,x.i],['Du gibst',x.geb,mi]]){
+    const u=el('ul');for(const id of l){const y=k.find(z=>z.id===id);if(!y)continue;
+      const li=el('li','',y.name?y.name+' · '+y.nr:y.nr);if(!s[wer].dop[id]&&x.st!=='nein'&&!(wer===x.i&&x.erFertig))li.append(el('small','',wer===mi?'hast du nicht mehr doppelt':'hat '+er+' nicht mehr doppelt'));u.append(li)}
+    if(!u.children.length)u.append(el('li','','nichts'));
+    c.append(el('h3','',titel),u)}
+  const b=el('div','actions'), kn=(t,f,cl)=>{const e=el('button',cl||'',t);e.onclick=f;b.append(e)};
+  if(x.st==='nein')kn('Okay',()=>antworte(x,{zur:1}),'primary');
+  else if(x.st==='ja'){
+    c.append(el('p','hinweis',(x.erFertig?er+' hat den Tausch schon eingetragen. ':'')+'Tippe auf „Haben getauscht“, wenn du die Karten in der Hand hast. Dann ändern sich deine Haken und Doppelten von selbst.'));
+    if(!x.erFertig)kn('Doch nicht',()=>{antworte(x,x.von?{zur:1}:{ja:0});sag('Okay, der Tausch ist abgesagt.')});
+    kn('Haben getauscht',()=>getauscht(x),'primary');
+  }else if(x.von){c.append(el('p','hinweis',er+' hat noch nicht geantwortet.'));kn('Anfrage zurückziehen',()=>{antworte(x,{zur:1});sag('Die Anfrage ist zurückgezogen.')})}
+  else{kn('Lieber nicht',()=>{antworte(x,{ja:0});sag('Okay, ich sage '+er+' Bescheid.')});kn('Annehmen',()=>{antworte(x,{ja:1});sag('Abgemacht! Jetzt müsst ihr euch nur noch treffen.',!0)},'primary')}
+  c.append(b);return c;
+}
+// Was für eine neue Anfrage noch frei ist, also nicht schon in einer anderen steckt
+function frei(s,k,mi,i){
+  const l=anfragen(s,mi).filter(x=>x.st!=='nein'), zahl=(f,id)=>l.filter(x=>x[f].includes(id)).length;
+  return{krieg:passt(k,s[i],s[mi]).filter(x=>!zahl('krieg',x.id)),geb:passt(k,s[mi],s[i]).filter(x=>zahl('geb',x.id)<s[mi].dop[x.id]&&!l.some(y=>y.i===i&&y.geb.includes(x.id)))};
+}
+let anfAn=null;
+function frage(i){
+  const s=alle(), k=karten(s), mi=LEUTE.findIndex(p=>p[0]===ich), f=frei(s,k,mi,i), er=LEUTE[i][1], w=$('#aListen');
+  anfAn=LEUTE[i][0];$('#aTitel').textContent='Tausch mit '+er;w.replaceChildren();
+  for(const[titel,l,n]of[['Das hätte ich gern',f.krieg,'will'],['Das gebe ich dafür',f.geb,'gebe']]){
+    w.append(el('h3','',titel));
+    if(!l.length)w.append(el('p','',n==='will'?`${er} hat gerade nichts für dich übrig.`:`Du hast gerade nichts Doppeltes, das ${er} fehlt. Fragen kannst du trotzdem.`));
+    for(const x of l){const a=el('label','haken'), c=el('input'), t=el('span','',x.name||x.nr);c.type='checkbox';c.name=n;c.value=x.id;if(x.name)t.append(el('small','',x.nr));a.append(c,t);w.append(a)}
+  }
+  aZahl();$('#dAnfrage').showModal();$('#dAnfrage').scrollTop=0;
+}
+const gewaehlt=n=>[...document.querySelectorAll(`#aListen [name=${n}]:checked`)].map(x=>x.value);
+function aZahl(){const a=gewaehlt('will').length,b=gewaehlt('gebe').length;$('#aSenden').disabled=!a&&!b;$('#aSumme').textContent=a||b?`Du bekommst ${a} und gibst ${b}.`:'Wähl die Karten aus.'}
+
 /* ---------- Anzeige ---------- */
 const vgl=(a,b)=>String(a||'').localeCompare(String(b||''),'de',{numeric:true});
 const rang=k=>{const i=STUFEN.indexOf(String(k.selten||'').toUpperCase());return i<0?99:i};
@@ -129,6 +200,7 @@ function zeichne(){
   $('#wer').textContent=mi<0?'Name wählen':'Ich bin '+LEUTE[mi][1];
   for(const v of['karten','stand','tausch'])$('#v-'+v).hidden=v!==ansicht;
   document.querySelectorAll('.nav button').forEach(b=>{const an=b.dataset.v===ansicht;b.classList.toggle('on',an);an?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+  const nz=anfragen(s,mi).filter(wichtig).length, mk=$('#tZahl');mk.hidden=!nz;mk.textContent=nz;
   if(ansicht==='karten')zKarten(s,k,mi);else if(ansicht==='stand')zStand(s,k);else zTausch(s,k,mi);
 }
 function zKarten(s,k,mi){
@@ -295,7 +367,8 @@ function gruss(){
   const h=new Date().getHours(), g=h<5?'Noch wach':h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend';
   const s=sicht(ich), k=karten(alle()), n=k.filter(x=>s.hat[x.id]).length, t=tauschZahl();
   const anfang=GRUSS[ich]?GRUSS[ich](h<5||h>=18?'Guten Abend':h<11?'Guten Morgen':'Guten Tag'):`${g}, ${meinName()}${h<5?'?':'!'}`;
-  sag(anfang+' '+(t.length?`${und(t)} ${t.length>1?'haben':'hat'} etwas Doppeltes für dich.`:n?`Du hast ${n} von ${k.length} Karten, ${rangName(n,k.length)}.`:'Schön, dass du da bist. Hak deine ersten Karten ab.'),!0);
+  const af=anfragen(alle(),LEUTE.findIndex(p=>p[0]===ich)).filter(x=>x.st==='offen'&&!x.von).map(x=>LEUTE[x.i][1]);
+  sag(anfang+' '+(af.length?`${und([...new Set(af)])} ${new Set(af).size>1?'möchten':'möchte'} mit dir tauschen!`:t.length?`${und(t)} ${t.length>1?'haben':'hat'} etwas Doppeltes für dich.`:n?`Du hast ${n} von ${k.length} Karten, ${rangName(n,k.length)}.`:'Schön, dass du da bist. Hak deine ersten Karten ab.'),!0);
 }
 function plaudern(){
   if(!ich)return $('#dWer').showModal();
@@ -318,7 +391,13 @@ function lob(x){
 }
 // Erzählt, was bei den anderen neu ist
 function neues(neu){
-  const k=karten(neu), l=[];
+  const k=karten(neu), l=[], war=id=>stand[id]||{};
+  LEUTE.forEach((p,i)=>{
+    if(p[0]===ich||!stand[p[0]])return;
+    const a=war(p[0]).anf||{}, w=war(p[0]).antw||{}, mein=sicht(ich).anf;
+    for(const[id,x]of Object.entries(neu[i].anf))if(x.an===ich&&!a[id]&&!x.zur)l.push(`${p[1]} möchte mit dir tauschen! Schau bei Tauschen nach.`);
+    for(const[id,x]of Object.entries(neu[i].antw))if(mein[id]&&!mein[id].zur&&!mein[id].fertig&&(!w[id]||!!w[id].ja!==!!x.ja))l.push(x.ja?`${p[1]} hat deinen Tausch angenommen!`:`${p[1]} möchte gerade nicht tauschen.`);
+  });
   LEUTE.forEach((p,i)=>{
     if(p[0]===ich||!stand[p[0]])return;
     const f=k.filter(x=>neu[i].hat[x.id]&&!stand[p[0]].hat[x.id]);
@@ -332,6 +411,13 @@ LEUTE.forEach(p=>{const b=farbe(el('button','',p[1]),p[0]);b.onclick=()=>{ich=p[
 $('#wer').onclick=()=>$('#dWer').showModal();
 $('#neu').onclick=()=>oeffne();
 $('#kZu').onclick=()=>$('#dKarte').close();
+$('#aListen').onchange=aZahl;
+$('#aZu').onclick=()=>$('#dAnfrage').close();
+$('#aSenden').onclick=()=>{
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7), er=LEUTE.find(p=>p[0]===anfAn)[1];
+  $('#dAnfrage').close();aendere([{id,anf:{an:anfAn,will:gewaehlt('will'),gebe:gewaehlt('gebe'),t:Date.now()}}]);
+  scrollTo(0,0);sag(`Ich bringe die Anfrage zu ${er}!`,!0);
+};
 $('#fZu').onclick=()=>$('#dFeier').close();
 $('#suche').oninput=$('#filter').onchange=$('#stufe').onchange=zeichne;
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{ansicht=b.dataset.v;zeichne();scrollTo(0,0)});

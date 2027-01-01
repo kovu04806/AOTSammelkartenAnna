@@ -169,3 +169,16 @@ button:disabled{opacity:.35;cursor:default}
 .dzeile{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0 7px 12px;border-left:3px solid var(--f)}
 .dzeile small{display:block;color:var(--mute)}
 .dopp .dzeile:last-child{margin-bottom:12px}
+
+/* ---------- Tauschanfragen ---------- */
+.nav button{position:relative}
+#tZahl{position:absolute;top:4px;left:calc(50% + 10px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#c01818;color:#fff;font:700 12px/20px system-ui,sans-serif;text-align:center}
+#tZahl[hidden]{display:none}
+.anfrage{outline:2px solid #e5b740;outline-offset:-2px}
+.handel li small{display:block;color:var(--mute)}
+.handel .hinweis{margin:12px 0 0}
+#aListen h3{margin:16px 0 2px}
+#aListen .haken{border-top:1px solid var(--line);min-height:52px;margin:0}
+#aListen small{display:block;color:var(--mute)}
+.afuss{position:sticky;bottom:0;background:var(--card);padding:10px 0 4px;border-top:1px solid var(--line)}
+.afuss p{margin:0}
