@@ -192,7 +192,33 @@ const stufe=k=>rang(k)<99?STUFEN[rang(k)]:(k.selten||'Ohne Seltenheit');
 const nachStufe=(a,b)=>rang(a)-rang(b)||vgl(stufe(a),stufe(b));
 const zusatz=t=>t===STUFEN[0]?' (am häufigsten)':t===STUFEN[STUFEN.length-1]?' (am seltensten)':'';
 
+// Gleicht den alten Inhalt an den neuen an und fasst nur an, was sich geändert hat.
+// So bleibt die Liste stehen, und der Browser springt beim Abhaken nicht nach oben.
+function angleichen(a,b){
+  if(a.nodeName!==b.nodeName)return a.replaceWith(b);
+  if(a.nodeType===3){if(a.data!==b.data)a.data=b.data;return}
+  if(a.nodeType===1){
+    for(const x of[...a.attributes])if(!b.hasAttribute(x.name))a.removeAttribute(x.name);
+    for(const x of b.attributes)if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value);
+    a.onclick=b.onclick;
+  }
+  kinder(a,[...b.childNodes]);
+}
+function kinder(a,neu){
+  const da=[...a.childNodes];
+  neu.forEach((n,i)=>da[i]?angleichen(da[i],n):a.append(n));
+  da.slice(neu.length).forEach(n=>n.remove());
+}
+let letzteAnsicht='';
 function zeichne(){
+  const y=scrollY, gleich=letzteAnsicht===ansicht;letzteAnsicht=ansicht;
+  male();
+  if(!gleich)return;
+  // Falls der Browser trotzdem springt, zurück an die alte Stelle
+  if(scrollY!==y)scrollTo(0,y);
+  requestAnimationFrame(()=>{if(y>80&&scrollY<y-80&&letzteAnsicht===ansicht)scrollTo(0,y)});
+}
+function male(){
   const s=alle(), k=karten(s), mi=LEUTE.findIndex(p=>p[0]===ich);
   const sig=JSON.stringify([s,ich,ansicht,modus,$('#filter').value,$('#stufe').value,$('#suche').value]);
   if(sig===alt)return;alt=sig;
@@ -207,11 +233,14 @@ function zeichne(){
   if(ansicht==='karten')zKarten(s,k,mi);else if(ansicht==='stand')zStand(s,k);else zTausch(s,k,mi);
 }
 function zKarten(s,k,mi){
-  $('#spalten').replaceChildren(el('div','',k.length+(k.length===1?' Karte':' Karten')),...LEUTE.map((p,i)=>{
-    const d=farbe(el('div'),p[0]);d.append(el('b','',p[1]),el('span','',k.filter(x=>s[i].hat[x.id]).length));return d}));
+  kinder($('#spalten'),[el('div','',k.length+(k.length===1?' Karte':' Karten')),...LEUTE.map((p,i)=>{
+    const d=farbe(el('div'),p[0]);d.append(el('b','',p[1]),el('span','',k.filter(x=>s[i].hat[x.id]).length));return d})]);
   const wahl=$('#stufe').value, da=[...new Set([...k].sort(nachStufe).map(stufe))];
-  $('#stufe').replaceChildren(new Option('Alle Seltenheiten',''),...da.map(t=>new Option(t+zusatz(t),t)));
-  $('#stufe').value=da.includes(wahl)?wahl:'';
+  if($('#stufe').dataset.da!==da.join()){
+    $('#stufe').dataset.da=da.join();
+    $('#stufe').replaceChildren(new Option('Alle Seltenheiten',''),...da.map(t=>new Option(t+zusatz(t),t)));
+    $('#stufe').value=da.includes(wahl)?wahl:'';
+  }
   const q=$('#suche').value.trim().toLowerCase(), f=$('#filter').value, st=$('#stufe').value;
   const z=k.filter(x=>{
     if(st&&stufe(x)!==st)return false;
@@ -238,9 +267,7 @@ function zKarten(s,k,mi){
     box.append(r);
   }
   if(!z.length)out.append(el('p','empty','Hier passt gerade keine Karte.'));
-  const fok=document.activeElement?.dataset?.k;
-  $('#liste').replaceChildren(out);
-  if(fok)[...document.querySelectorAll('[data-k]')].find(b=>b.dataset.k===fok)?.focus({preventScroll:true});
+  kinder($('#liste'),[...out.childNodes]);
 }
 function zStand(s,k){
   const a=el('section','card');a.append(el('h2','','So weit seid ihr'));
@@ -503,7 +530,7 @@ $('#aSenden').onclick=()=>{
   scrollTo(0,0);sag(`Ich bringe die Anfrage zu ${er}!`,!0);
 };
 $('#fZu').onclick=()=>$('#dFeier').close();
-$('#suche').oninput=$('#filter').onchange=$('#stufe').onchange=zeichne;
+$('#suche').oninput=$('#filter').onchange=$('#stufe').onchange=male;
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{ansicht=b.dataset.v;zeichne();scrollTo(0,0)});
 // Gedrückt halten: Salut
 let hUhr, salutiert=false;
